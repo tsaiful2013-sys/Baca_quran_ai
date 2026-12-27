@@ -1,0 +1,16 @@
+{
+  "name": "Mushaf AI",
+  "short_name": "Mushaf AI",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#11110f",
+  "theme_color": "#11110f",
+  "icons": [
+    {
+      "src": "icon.png", 
+      "sizes": "any",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
