@@ -1,6 +1,8 @@
-# Baca_quran_ai (Paket Update v1.9)
+# Baca_quran_ai (Paket Update v2.0)
 
 Perubahan:
-- Timer penghentian audio (10, 20, 30, 45, 60 menit) di dock bawah; aplikasi tidak mati sendiri.
-- Posisi "Terakhir dibaca" hanya berubah saat tombol "Tandai" ditekan secara sengaja (tidak berubah saat putar kontinyu atau klik ayat).
-- sw.js dinaikkan ke mushaf-ai-v1.9.
+- Screen Wake Lock API: saat timer aktif, layar HP ditahan tetap terjaga agar audio tidak mati karena layar padam.
+- Tombol "Stop" diganti menjadi "Timer Off".
+- Warna tombol mode di dock bawah berubah otomatis mengikuti mode yang sedang aktif.
+- Sentuh kartu ayat mana saja di halaman surah untuk langsung memulai pembacaan dari ayat tersebut sesuai mode yang sedang aktif.
+- sw.js dinaikkan ke mushaf-ai-v2.0.

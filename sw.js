@@ -1,4 +1,4 @@
-const CACHE_NAME = 'mushaf-ai-v1.9';
+const CACHE_NAME = 'mushaf-ai-v2.0';
 const ASSETS = [
   './',
   './index.html',

@@ -232,8 +232,10 @@
     .bismillah { font-family: var(--arabic-font); font-size: calc(var(--arabic-size) * 0.95); color: var(--gold); margin-bottom: 6px; direction: rtl; }
     .ayah-card {
       background: var(--card); border: 1px solid var(--border); border-radius: 16px;
-      padding: 16px 14px; margin-bottom: 12px;
+      padding: 16px 14px; margin-bottom: 12px; cursor: pointer;
     }
+    .mode-btn.active-mode { background: var(--gold); color: #fff; border-color: var(--gold); }
+    body:not([data-theme="light"]):not([data-theme="sepia"]) .mode-btn.active-mode { color: #14120d; }
     .ayah-card.last-read, .ayah-card.playing { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
     .ayah-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 12px; color: var(--muted); }
     .ayah-num { background: var(--gold); color: #fff; font-weight: 700; border-radius: 999px; padding: 3px 10px; font-size: 12px; }
@@ -329,14 +331,14 @@
           <option value="60">60 mnt</option>
         </select>
         <span class="hint" id="timerBadge" style="color:var(--gold);font-weight:700;"></span>
-        <button id="btnStopAudio" style="padding:5px 10px;font-size:12px;">Stop</button>
+        <button id="btnStopAudio" style="padding:5px 10px;font-size:12px;">Timer Off</button>
       </div>
     </div>
     <div class="dock-btns">
-      <button class="gold" id="btnQariCont">Qari Kontinyu</button>
-      <button id="btnBothOne">Qari + Terjemah (1 Ayat)</button>
-      <button id="btnBothCont">Qari + Terjemah (Kontinyu)</button>
-      <button id="btnTransCont">Terjemah Kontinyu</button>
+      <button class="mode-btn gold" id="btnQariCont" data-mode="qariCont">Qari Kontinyu</button>
+      <button class="mode-btn" id="btnBothOne" data-mode="bothOne">Qari + Terjemah (1 Ayat)</button>
+      <button class="mode-btn" id="btnBothCont" data-mode="bothCont">Qari + Terjemah (Kontinyu)</button>
+      <button class="mode-btn" id="btnTransCont" data-mode="transCont">Terjemah Kontinyu</button>
     </div>
   </div>
 
@@ -495,6 +497,8 @@
     let sleepTimerId = null;
     let sleepTickId = null;
     let sleepEndTime = 0;
+    let activeMode = 'qariCont';
+    let wakeLock = null;
 
     const qariEl = document.getElementById('qariAudio');
     const audioEl = document.getElementById('fallbackAudio');
@@ -604,7 +608,8 @@
     function setLastRead(surah, ayah) {
       const s = SURAHS.find(x => x[0] === surah);
       localStorage.setItem(KEY_LAST, JSON.stringify({ surah, name: s ? s[1] : '', ayah }));
-      renderResumeCard();
+      setActiveMode(activeMode);
+    renderResumeCard();
       document.querySelectorAll('.ayah-card').forEach(el => {
         el.classList.toggle('last-read', Number(el.dataset.ayah) === ayah && currentSurah === surah);
       });
@@ -712,19 +717,45 @@
       }
     }
 
+    function setActiveMode(mode) {
+      activeMode = mode;
+      document.querySelectorAll('.mode-btn').forEach(btn => {
+        const isAct = btn.dataset.mode === mode;
+        btn.classList.toggle('active-mode', isAct);
+        btn.classList.toggle('gold', isAct);
+      });
+    }
+
+    function playByMode(startIdx) {
+      if (startIdx < 0 || startIdx >= currentAyahs.length) return;
+      if (activeMode === 'qariCont') {
+        startSequence(currentAyahs.slice(startIdx).map((_, i) => ({ type: 'qari', idx: startIdx + i })));
+      } else if (activeMode === 'bothOne') {
+        startSequence([{ type: 'qari', idx: startIdx }, { type: 'trans', idx: startIdx }]);
+      } else if (activeMode === 'bothCont') {
+        const seq = [];
+        for (let i = startIdx; i < currentAyahs.length; i++) {
+          seq.push({ type: 'qari', idx: i }, { type: 'trans', idx: i });
+        }
+        startSequence(seq);
+      } else if (activeMode === 'transCont') {
+        startSequence(currentAyahs.slice(startIdx).map((_, i) => ({ type: 'trans', idx: startIdx + i })));
+      }
+    }
+
     function renderAyahs() {
       const last = getLastRead();
       document.getElementById('ayahList').innerHTML = currentAyahs.map((a, idx) => {
         const isLast = last && last.surah === currentSurah && last.ayah === a.num;
         return `
-          <article class="ayah-card ${isLast ? 'last-read' : ''}" data-ayah="${a.num}">
+          <article class="ayah-card ${isLast ? 'last-read' : ''}" data-ayah="${a.num}" onclick="playByMode(${idx})">
             <div class="ayah-meta"><span class="ayah-num">${a.num}</span><span>${isLast ? 'Terakhir dibaca' : ''}</span></div>
             <div class="arabic">${a.ar}</div>
             <div class="translation">${a.tr}</div>
             <div class="ayah-actions">
-              <button class="gold" onclick="speakAyah(${idx})">Baca Terjemah</button>
-              <button onclick="playQariAyah(${idx})">Qari Ayat</button>
-              <button onclick="setLastRead(${currentSurah}, ${a.num})">Tandai</button>
+              <button class="gold" onclick="event.stopPropagation(); speakAyah(${idx})">Baca Terjemah</button>
+              <button onclick="event.stopPropagation(); playQariAyah(${idx})">Qari Ayat</button>
+              <button onclick="event.stopPropagation(); setLastRead(${currentSurah}, ${a.num})">Tandai</button>
             </div>
           </article>`;
       }).join('');
@@ -736,10 +767,32 @@
       if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator && !wakeLock) {
+          wakeLock = await navigator.wakeLock.request('screen');
+          wakeLock.addEventListener('release', () => { wakeLock = null; });
+        }
+      } catch {}
+    }
+
+    async function releaseWakeLock() {
+      try {
+        if (wakeLock) { await wakeLock.release(); wakeLock = null; }
+      } catch {}
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && sleepTimerId) {
+        requestWakeLock();
+      }
+    });
+
     function clearSleepTimer() {
       if (sleepTimerId) { clearTimeout(sleepTimerId); sleepTimerId = null; }
       if (sleepTickId) { clearInterval(sleepTickId); sleepTickId = null; }
       sleepEndTime = 0;
+      releaseWakeLock();
       const badge = document.getElementById('timerBadge');
       if (badge) badge.textContent = '';
     }
@@ -748,6 +801,7 @@
       clearSleepTimer();
       const mins = Number(minutes) || 0;
       if (mins <= 0) return;
+      requestWakeLock();
       sleepEndTime = Date.now() + mins * 60 * 1000;
       const badge = document.getElementById('timerBadge');
       const updateBadge = () => {
@@ -923,24 +977,20 @@
     function speakAyah(idx) { startSequence([{ type: 'trans', idx }]); }
 
     document.getElementById('btnQariCont').onclick = () => {
-      const start = getStartIndex();
-      startSequence(currentAyahs.slice(start).map((_, i) => ({ type: 'qari', idx: start + i })));
+      setActiveMode('qariCont');
+      playByMode(getStartIndex());
     };
     document.getElementById('btnBothOne').onclick = () => {
-      const idx = getStartIndex();
-      startSequence([{ type: 'qari', idx }, { type: 'trans', idx }]);
+      setActiveMode('bothOne');
+      playByMode(getStartIndex());
     };
     document.getElementById('btnBothCont').onclick = () => {
-      const start = getStartIndex();
-      const seq = [];
-      for (let i = start; i < currentAyahs.length; i++) {
-        seq.push({ type: 'qari', idx: i }, { type: 'trans', idx: i });
-      }
-      startSequence(seq);
+      setActiveMode('bothCont');
+      playByMode(getStartIndex());
     };
     document.getElementById('btnTransCont').onclick = () => {
-      const start = getStartIndex();
-      startSequence(currentAyahs.slice(start).map((_, i) => ({ type: 'trans', idx: start + i })));
+      setActiveMode('transCont');
+      playByMode(getStartIndex());
     };
 
     // Swipe di halaman bacaan: kanan = berikut, kiri = sebelum
