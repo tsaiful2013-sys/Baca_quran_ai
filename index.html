@@ -546,7 +546,8 @@
     ];
 
     const KEY_LAST = 'mushaf_last_read_v1';
-    const KEY_SETTINGS = 'mushaf_settings_v18';
+    const KEY_PLAY_POS = 'mushaf_play_pos_v1';
+    const KEY_SETTINGS = 'mushaf_settings_v19';
     const DEFAULT_SETTINGS = {
       theme: 'dark',
       font: "'KFGQPCV30', 'UthmanicVer18', 'Noto Naskh Arabic', serif",
@@ -675,6 +676,32 @@
       ].join('');
       const targetVal = encodeURIComponent(settings.voiceURI || 'auto');
       sel.value = [...sel.options].some(o => o.value === targetVal) ? targetVal : 'auto';
+    }
+
+
+    let activePlayAyah = null;
+    function getPlayPos() {
+      try { return JSON.parse(localStorage.getItem(KEY_PLAY_POS) || 'null'); } catch { return null; }
+    }
+    function savePlayPos(surah, ayah, mode) {
+      if (!surah || !ayah) return;
+      const s = SURAHS.find(x => x[0] === surah);
+      localStorage.setItem(KEY_PLAY_POS, JSON.stringify({
+        surah,
+        name: s ? s[1] : '',
+        ayah,
+        mode: mode || activeMode,
+        ts: Date.now()
+      }));
+    }
+    function getResumePlayIndex() {
+      const pos = getPlayPos();
+      if (!pos || pos.surah !== currentSurah || !currentAyahs.length) return null;
+      const idx = currentAyahs.findIndex(a => a.num === pos.ayah);
+      if (idx < 0) return null;
+      // If it was already the very last ayah of the surah, don't trap user at the end
+      if (idx >= currentAyahs.length - 1) return null;
+      return idx;
     }
 
     function getLastRead() {
@@ -873,6 +900,8 @@
 
     let lastScrolledAyah = null;
     function highlightPlaying(ayahNum) {
+      activePlayAyah = ayahNum;
+      savePlayPos(currentSurah, ayahNum, activeMode);
       document.querySelectorAll('.ayah-card').forEach(el => el.classList.toggle('playing', Number(el.dataset.ayah) === ayahNum));
       const card = document.querySelector(`.ayah-card[data-ayah="${ayahNum}"]`);
       if (card && lastScrolledAyah !== ayahNum) {
@@ -897,8 +926,17 @@
     }
 
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && sleepTimerId) {
+      if (document.visibilityState === 'hidden') {
+        if (currentView === 'reader' && activePlayAyah) {
+          savePlayPos(currentSurah, activePlayAyah, activeMode);
+        }
+      } else if (document.visibilityState === 'visible' && sleepTimerId) {
         requestWakeLock();
+      }
+    });
+    window.addEventListener('pagehide', () => {
+      if (currentView === 'reader' && activePlayAyah) {
+        savePlayPos(currentSurah, activePlayAyah, activeMode);
       }
     });
 
@@ -942,7 +980,7 @@
     }
 
     function stopAudio() {
-      playbackSession += 1; lastScrolledAyah = null;
+      playbackSession += 1; lastScrolledAyah = null; activePlayAyah = null;
       isPlaying = false; isPaused = false; currentStepType = null;
       playbackSeq = []; seqIndex = 0;
       qariEl.pause();
@@ -955,7 +993,8 @@
 
     function togglePlayPause() {
       if (!isPlaying) {
-        playByMode(getVisibleStartIndex());
+        const resumeIdx = getResumePlayIndex();
+        playByMode(resumeIdx !== null ? resumeIdx : getVisibleStartIndex());
         return;
       }
       if (!isPaused) {

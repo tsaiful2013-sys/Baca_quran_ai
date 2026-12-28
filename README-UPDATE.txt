@@ -1,7 +1,7 @@
-# Baca_quran_ai (Paket Update v2.8)
+# Baca_quran_ai (Paket Update v2.9)
 
 Perubahan:
-- Menambah playbackSession agar callback audio/TTS lama tidak menumpuk atau melompat ke akhir urutan.
-- Mengubah scrollIntoView saat highlight ayat menjadi behavior: 'auto' + block: 'nearest' dengan deduplikasi ayat agar tidak bentrok dengan scroll manual.
-- Memperketat ambang swipe antar-surah agar tidak mudah kepicu saat scroll di HP.
-- sw.js dinaikkan ke mushaf-ai-v2.8 dan settings ke mushaf_settings_v18.
+- Menambah memori terpisah posisi akhir pemutar Qari/TTS (mushaf_play_pos_v1), terpisah dari penanda manual Tandai (mushaf_last_read_v1).
+- Menyimpan otomatis posisi ayat aktif saat visibilitychange (hidden) dan pagehide.
+- Saat menekan Play lagi setelah layar mati/terputus, melanjutkan dari posisi pemutar terakhir di surah yang sama (bukan melompat ke akhir).
+- sw.js dinaikkan ke mushaf-ai-v2.9 dan settings ke mushaf_settings_v19.
