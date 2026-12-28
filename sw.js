@@ -1,9 +1,10 @@
-const CACHE_NAME = 'mushaf-ai-v1';
+const CACHE_NAME = 'mushaf-ai-v1.2';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
   './icon.png'
+  './fonts/UthmanicHafs.woff2'
 ];
 
 self.addEventListener('install', (event) => {
