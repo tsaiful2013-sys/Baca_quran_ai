@@ -1,17 +1,14 @@
-const CACHE_NAME = 'mushaf-ai-v1.7';
+const CACHE_NAME = 'mushaf-ai-v1.8';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icon.png',
-  './fonts/KFGQPC%20Hafs%20V30.ttf',
-  './fonts/UthmanicHafs1Ver18.woff2',
-  './fonts/UthmanicHafs1Ver18.ttf'
+  './icon.png'
 ];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS))
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(ASSETS)).catch(() => {})
   );
   self.skipWaiting();
 });
@@ -27,10 +24,10 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
-  const url = new URL(event.request.url);
-  if (url.origin === self.location.origin) {
-    event.respondWith(
-      caches.match(event.request).then((cached) => cached || fetch(event.request))
-    );
-  }
+  event.respondWith(
+    caches.match(event.request).then((cached) => {
+      if (cached) return cached;
+      return fetch(event.request).catch(() => caches.match('./index.html'));
+    })
+  );
 });
