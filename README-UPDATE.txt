@@ -1,8 +1,9 @@
-# Baca_quran_ai (Paket Update v2.13)
+# Baca_quran_ai (Paket Update v2.15)
 
 Perubahan:
-- Judul di halaman depan menggunakan 'ALQUR'AN: BACAAN TERJEMAHAN'.
-- Dua kotak teratas di halaman depan (kotak judul/bismillah dan kotak Posisi Bacaan Terakhir) dibungkus dalam container sticky (.frontpage-sticky-top) sehingga tetap melayang di tempatnya saat daftar surah di-scroll.
-- Offset atas container sticky disinkronkan otomatis dengan tinggi header melalui syncHeaderPadding().
-- Label versi halaman depan dinaikkan ke Versi v2.13.
-- sw.js dinaikkan ke mushaf-ai-v2.13 dan settings ke mushaf_settings_v23.
+- Arti perkata tampil langsung di bawah setiap kata Arab (tanpa kotak/blok chip) dengan format ayat tetap menyatu.
+- Jarak antar baris dibuat lebih rapat saat arti perkata aktif.
+- Menambahkan slider Ukuran Arti Perkata (9px–20px) di Pengaturan.
+- Pemuatan arti perkata difokuskan pada ayat yang muncul di layar (IntersectionObserver).
+- Label versi halaman depan dinaikkan ke Versi v2.15.
+- sw.js dinaikkan ke mushaf-ai-v2.15 dan settings ke mushaf_settings_v25.
