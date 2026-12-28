@@ -36,7 +36,7 @@
       --text: #f5f2e8;
       --arabic-text: #fffdf6;
       --muted: #b6ae9b;
-      --border: rgba(212, 168, 67, 0.22);
+      --border: rgba(212, 168, 67, 0.24);
       --arabic-font: 'KFGQPCV30', 'UthmanicVer18', 'Noto Naskh Arabic', serif;
       --arabic-size: 30px;
       --trans-size: 15px;
@@ -50,7 +50,7 @@
       --text: #f4f1ea;
       --arabic-text: #ffffff;
       --muted: #a69f8e;
-      --border: rgba(224, 180, 76, 0.24);
+      --border: rgba(224, 180, 76, 0.25);
     }
     body[data-theme="light"] {
       --bg: #f6f3ea;
@@ -80,9 +80,10 @@
       background: var(--bg);
       color: var(--text);
       font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-      padding-bottom: 96px;
+      padding-bottom: 104px;
       transition: background 0.2s, color 0.2s;
     }
+    .hidden { display: none !important; }
     header {
       position: sticky;
       top: 0;
@@ -110,96 +111,129 @@
       cursor: pointer;
     }
     button.gold { background: var(--gold); color: #fff; border-color: var(--gold); }
-    body[data-theme="dark"] button.gold,
-    body:not([data-theme]) button.gold,
-    body[data-theme="oled"] button.gold { color: #14120d; }
-    .surah-strip {
-      display: flex;
-      flex-direction: row;
-      direction: rtl;
-      overflow-x: auto;
-      gap: 8px;
-      padding: 0 12px 10px;
-      scrollbar-width: none;
+    body:not([data-theme="light"]):not([data-theme="sepia"]) button.gold { color: #14120d; }
+
+    /* Frontpage Mushaf */
+    .frontpage { max-width: 780px; margin: 0 auto; padding: 14px 12px 24px; }
+    .hero-ornament {
+      position: relative;
+      text-align: center;
+      background:
+        radial-gradient(circle at top, var(--gold-soft), transparent 68%),
+        var(--card);
+      border: 1px solid var(--gold);
+      border-radius: 22px;
+      padding: 20px 14px;
+      margin-bottom: 14px;
+      overflow: hidden;
     }
-    .surah-strip::-webkit-scrollbar { display: none; }
-    .surah-chip {
-      flex: 0 0 auto;
-      direction: ltr;
-      padding: 7px 12px;
-      border-radius: 999px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      color: var(--muted);
+    .hero-ornament::before {
+      content: "❖  ✦  ❖";
+      display: block;
+      color: var(--gold);
+      letter-spacing: 0.35em;
       font-size: 13px;
-      font-weight: 600;
+      margin-bottom: 6px;
     }
-    .surah-chip.active { background: var(--gold); color: #fff; border-color: var(--gold); }
-    body:not([data-theme="light"]):not([data-theme="sepia"]) .surah-chip.active { color: #14120d; }
-    main { max-width: 760px; margin: 0 auto; padding: 12px; min-height: 70vh; }
-    .resume-bar {
-      display: none;
+    .hero-ar {
+      font-family: var(--arabic-font);
+      font-size: 32px;
+      color: var(--gold);
+      direction: rtl;
+      margin-bottom: 4px;
+    }
+    .hero-sub { font-size: 13px; color: var(--muted); }
+    .resume-card {
+      display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 10px;
       background: var(--gold-soft);
       border: 1px solid var(--gold);
-      border-radius: 14px;
-      padding: 10px 12px;
-      margin-bottom: 12px;
-      font-size: 13px;
-    }
-    .resume-bar.show { display: flex; }
-    .surah-head {
-      text-align: center;
-      background: var(--card);
-      border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 16px 12px;
+      padding: 14px;
       margin-bottom: 14px;
+      cursor: pointer;
     }
-    .bismillah {
-      font-family: var(--arabic-font);
-      font-size: calc(var(--arabic-size) * 0.95);
-      color: var(--gold);
-      margin-bottom: 6px;
-      direction: rtl;
+    .resume-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--gold); font-weight: 700; }
+    .resume-main { font-size: 15px; font-weight: 700; margin-top: 2px; }
+    .search-box {
+      width: 100%;
+      padding: 11px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-size: 14px;
+      margin-bottom: 12px;
     }
-    .ayah-card {
+    .surah-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 10px; }
+    .surah-tile {
+      text-align: left;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 16px 14px;
-      margin-bottom: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
     }
-    .ayah-card.last-read { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+    .surah-tile-top { display: flex; justify-content: space-between; align-items: center; }
+    .surah-badge {
+      width: 28px; height: 28px; border-radius: 999px;
+      display: inline-flex; align-items: center; justify-content: center;
+      background: var(--gold-soft); border: 1px solid var(--gold);
+      color: var(--gold); font-size: 12px; font-weight: 700;
+    }
+    .surah-name { font-weight: 700; font-size: 14px; }
+    .surah-meta-small { font-size: 11px; color: var(--muted); }
+
+    /* Reader */
+    .surah-strip {
+      display: flex; flex-direction: row; direction: rtl;
+      overflow-x: auto; gap: 8px; padding: 0 12px 10px; scrollbar-width: none;
+    }
+    .surah-strip::-webkit-scrollbar { display: none; }
+    .surah-chip {
+      flex: 0 0 auto; direction: ltr; padding: 7px 12px; border-radius: 999px;
+      background: var(--card); border: 1px solid var(--border); color: var(--muted); font-size: 13px; font-weight: 600;
+    }
+    .surah-chip.active { background: var(--gold); color: #fff; border-color: var(--gold); }
+    body:not([data-theme="light"]):not([data-theme="sepia"]) .surah-chip.active { color: #14120d; }
+    main { max-width: 760px; margin: 0 auto; padding: 12px; min-height: 70vh; }
+    .surah-head {
+      text-align: center; background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 16px 12px; margin-bottom: 14px;
+    }
+    .bismillah { font-family: var(--arabic-font); font-size: calc(var(--arabic-size) * 0.95); color: var(--gold); margin-bottom: 6px; direction: rtl; }
+    .ayah-card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+      padding: 16px 14px; margin-bottom: 12px;
+    }
+    .ayah-card.last-read, .ayah-card.playing { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
     .ayah-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 12px; color: var(--muted); }
     .ayah-num { background: var(--gold); color: #fff; font-weight: 700; border-radius: 999px; padding: 3px 10px; font-size: 12px; }
-    body[data-theme="light"] .ayah-num,
-    body[data-theme="sepia"] .ayah-num { color: #fff; }
     body:not([data-theme="light"]):not([data-theme="sepia"]) .ayah-num { color: #14120d; }
-    .arabic {
-      font-family: var(--arabic-font);
-      font-size: var(--arabic-size);
-      line-height: 2.15;
-      text-align: right;
-      direction: rtl;
-      margin-bottom: 12px;
-      color: var(--arabic-text);
-    }
+    .arabic { font-family: var(--arabic-font); font-size: var(--arabic-size); line-height: 2.15; text-align: right; direction: rtl; margin-bottom: 12px; color: var(--arabic-text); }
     .translation { font-size: var(--trans-size); line-height: 1.6; color: var(--text); margin-bottom: 12px; }
     .ayah-actions { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; }
     .ayah-actions button { flex: 1 1 0; padding: 8px 6px; font-size: 12px; white-space: nowrap; }
     .status-box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; text-align: center; color: var(--muted); margin-bottom: 12px; }
+
     .dock {
       position: fixed; left: 0; right: 0; bottom: 0;
       background: var(--bg); border-top: 1px solid var(--border);
-      padding: 10px 12px; display: flex; gap: 8px; justify-content: space-between; align-items: center; z-index: 30;
+      padding: 8px 10px; display: grid; gap: 6px; z-index: 30;
     }
+    .dock-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .dock-btns { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+    .dock-btns::-webkit-scrollbar { display: none; }
+    .dock-btns button { flex: 0 0 auto; font-size: 12px; padding: 6px 9px; }
+
     .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.72); display: none; align-items: flex-end; z-index: 50; }
     .modal.open { display: flex; }
     .modal-panel {
-      width: 100%; max-height: 86vh; overflow-y: auto;
+      width: 100%; max-height: 88vh; overflow-y: auto;
       background: var(--card); border-top-left-radius: 18px; border-top-right-radius: 18px;
       border: 1px solid var(--border); padding: 16px; display: grid; gap: 12px;
     }
@@ -214,39 +248,63 @@
 <body data-theme="dark">
   <header>
     <div class="topbar">
-      <div class="title">Mushaf AI</div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <button id="btnBackHome" class="hidden">← Depan</button>
+        <div class="title" id="headerTitle">Mushaf AI</div>
+      </div>
       <div class="actions">
         <button id="btnSettings">Pengaturan</button>
-        <button id="btnJump">Lompat</button>
-        <button id="btnSaveOffline">Simpan</button>
+        <button id="btnJump" class="hidden">Lompat</button>
+        <button id="btnSaveOffline" class="hidden">Simpan</button>
       </div>
     </div>
-    <div class="surah-strip" id="surahStrip"></div>
+    <div class="surah-strip hidden" id="surahStrip"></div>
   </header>
 
-  <main id="swipeArea">
-    <div class="resume-bar" id="resumeBar">
-      <span id="resumeText">Terakhir dibaca: -</span>
-      <button class="gold" id="btnResume">Lanjutkan</button>
+  <!-- FRONTPAGE -->
+  <section class="frontpage" id="frontpageView">
+    <div class="hero-ornament">
+      <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+      <div style="font-weight:700;font-size:18px;margin-top:4px;">Daftar Surah Al-Qur'an</div>
+      <div class="hero-sub">114 Surah · Pilih surah untuk mulai membaca</div>
     </div>
 
+    <div class="resume-card" id="resumeCard">
+      <div>
+        <div class="resume-label">Posisi Bacaan Terakhir</div>
+        <div class="resume-main" id="resumeCardText">Belum ada bacaan tersimpan</div>
+      </div>
+      <button class="gold" type="button">Buka</button>
+    </div>
+
+    <input type="search" class="search-box" id="searchSurah" placeholder="Cari nomor atau nama surah (misal: 36 atau Yasin)..." />
+    <div class="surah-grid" id="surahGrid"></div>
+  </section>
+
+  <!-- HALAMAN BACAAN -->
+  <main id="readerView" class="hidden">
     <div class="surah-head" id="surahHead">
       <div class="bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
       <div id="surahTitle" style="font-weight:700;font-size:18px;">Memuat...</div>
       <div class="hint" id="surahMeta">Geser kanan = surah berikut · Geser kiri = surah sebelum</div>
     </div>
-
     <div id="ayahList"></div>
   </main>
 
-  <div class="dock">
-    <span class="hint" id="voiceMode">Audio: Siap</span>
-    <div style="display:flex;gap:8px;">
-      <button id="btnStopAudio">Stop</button>
-      <button class="gold" id="btnPlayAll">Putar Semua Terjemah</button>
+  <div class="dock hidden" id="readerDock">
+    <div class="dock-top">
+      <span class="hint" id="voiceMode">Audio: Siap</span>
+      <button id="btnStopAudio" style="padding:5px 10px;font-size:12px;">Stop</button>
+    </div>
+    <div class="dock-btns">
+      <button class="gold" id="btnQariCont">Qari Kontinyu</button>
+      <button id="btnBothOne">Qari + Terjemah (1 Ayat)</button>
+      <button id="btnBothCont">Qari + Terjemah (Kontinyu)</button>
+      <button id="btnTransCont">Terjemah Kontinyu</button>
     </div>
   </div>
 
+  <!-- MODAL LOMPAT -->
   <div class="modal" id="jumpModal">
     <div class="modal-panel">
       <div style="font-weight:700;color:var(--gold);">Lompat ke Surah & Ayat</div>
@@ -259,6 +317,7 @@
     </div>
   </div>
 
+  <!-- MODAL PENGATURAN -->
   <div class="modal" id="settingsModal">
     <div class="modal-panel">
       <div style="font-weight:700;color:var(--gold);">Pengaturan</div>
@@ -273,7 +332,6 @@
           <option value="sepia">Sepia Lembut</option>
         </select>
       </div>
-
       <div class="setting-row">
         <div class="setting-head"><span>Font Arab</span></div>
         <select id="optArabicFont">
@@ -285,18 +343,16 @@
           <option value="'Amiri', 'Noto Naskh Arabic', serif">Amiri</option>
         </select>
       </div>
-
       <div class="setting-row">
         <div class="setting-head"><span>Ukuran Ayat Arab</span><span id="valArabicSize">30px</span></div>
         <input type="range" id="optArabicSize" min="22" max="48" step="1" />
       </div>
-
       <div class="setting-row">
         <div class="setting-head"><span>Ukuran Terjemahan</span><span id="valTransSize">15px</span></div>
         <input type="range" id="optTransSize" min="12" max="24" step="1" />
       </div>
 
-      <div class="section-label">Qari (Bacaan Per Ayat)</div>
+      <div class="section-label">Qari & Volume</div>
       <div class="setting-row">
         <div class="setting-head"><span>Pilih Qari</span></div>
         <select id="optQari">
@@ -307,22 +363,42 @@
           <option value="ar.minshawi">Mohamed Siddiq El-Minshawi</option>
         </select>
       </div>
-
-      <div class="section-label">Pembaca Terjemahan (TTS)</div>
       <div class="setting-row">
-        <div class="setting-head"><span>Model Suara</span><button type="button" id="btnTestVoice" style="padding:3px 8px;font-size:11px;">Tes Suara</button></div>
-        <select id="optVoice"></select>
+        <div class="setting-head"><span>Volume Qari Arab</span><span id="valQariVol">100%</span></div>
+        <input type="range" id="optQariVol" min="0" max="1" step="0.05" />
       </div>
 
+      <div class="section-label">Terjemahan, Volume & Reverb</div>
+      <div class="setting-row">
+        <div class="setting-head"><span>Model Suara TTS</span><button type="button" id="btnTestVoice" style="padding:3px 8px;font-size:11px;">Tes Suara</button></div>
+        <select id="optVoice"></select>
+      </div>
+      <div class="setting-row">
+        <div class="setting-head"><span>Volume Terjemahan</span><span id="valTransVol">100%</span></div>
+        <input type="range" id="optTransVol" min="0" max="1" step="0.05" />
+      </div>
+      <div class="setting-row">
+        <div class="setting-head"><span>Efek Reverb Terjemah</span></div>
+        <select id="optReverbPreset">
+          <option value="off">Mati (Kering)</option>
+          <option value="room">Ruang Kecil</option>
+          <option value="hall">Aula / Masjid</option>
+          <option value="cathedral">Gema Luas</option>
+        </select>
+      </div>
+      <div class="setting-row">
+        <div class="setting-head"><span>Kekuatan Reverb</span><span id="valReverbMix">25%</span></div>
+        <input type="range" id="optReverbMix" min="0" max="0.85" step="0.05" />
+      </div>
       <div class="setting-row">
         <div class="setting-head"><span>Kecepatan Baca</span><span id="valRate">1.00x</span></div>
         <input type="range" id="optRate" min="0.6" max="1.6" step="0.05" />
       </div>
-
       <div class="setting-row">
         <div class="setting-head"><span>Pitch (Tinggi Suara)</span><span id="valPitch">1.00</span></div>
         <input type="range" id="optPitch" min="0.7" max="1.4" step="0.05" />
       </div>
+      <div class="hint">Catatan: Reverb aktif otomatis pada audio terjemahan cadangan (Web Audio). Suara TTS bawaan HP tetap mengikuti volume/kecepatan HP.</div>
 
       <div style="display:flex;gap:8px;justify-content:flex-end;">
         <button id="btnResetSettings">Default</button>
@@ -331,8 +407,8 @@
     </div>
   </div>
 
-  <audio id="qariAudio" preload="none"></audio>
-  <audio id="fallbackAudio" preload="none"></audio>
+  <audio id="qariAudio" preload="none" crossorigin="anonymous"></audio>
+  <audio id="fallbackAudio" preload="none" crossorigin="anonymous"></audio>
 
   <script>
     const SURAHS = [
@@ -362,34 +438,109 @@
     ];
 
     const KEY_LAST = 'mushaf_last_read_v1';
-    const KEY_SETTINGS = 'mushaf_settings_v6';
+    const KEY_SETTINGS = 'mushaf_settings_v7';
     const DEFAULT_SETTINGS = {
       theme: 'dark',
       font: "'KFGQPCV30', 'UthmanicVer18', 'Noto Naskh Arabic', serif",
-      ar: 30,
-      tr: 15,
-      qari: 'ar.alafasy',
-      voiceURI: 'auto',
-      rate: 1.0,
-      pitch: 1.0
+      ar: 30, tr: 15, qari: 'ar.alafasy',
+      qariVol: 1.0, transVol: 1.0,
+      reverbPreset: 'room', reverbMix: 0.25,
+      voiceURI: 'auto', rate: 1.0, pitch: 1.0
     };
     const cacheKey = (n) => `mushaf_surah_v2_${n}`;
 
+    let currentView = 'frontpage';
     let currentSurah = 1;
     let currentAyahs = [];
-    let isPlayingAll = false;
-    let playIndex = 0;
+    let playbackSeq = [];
+    let seqIndex = 0;
+    let isPlaying = false;
     let availableVoices = [];
 
     const qariEl = document.getElementById('qariAudio');
     const audioEl = document.getElementById('fallbackAudio');
     const hasSpeech = ('speechSynthesis' in window) && ('SpeechSynthesisUtterance' in window);
 
+    // Web Audio Reverb khusus terjemahan fallback
+    let audioCtx = null, transSource = null, transDry = null, transWet = null, convolver = null;
+    function ensureTransAudioGraph() {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx || transSource) return;
+      try {
+        audioCtx = new Ctx();
+        transSource = audioCtx.createMediaElementSource(audioEl);
+        transDry = audioCtx.createGain();
+        transWet = audioCtx.createGain();
+        convolver = audioCtx.createConvolver();
+        rebuildImpulse();
+        transSource.connect(transDry);
+        transDry.connect(audioCtx.destination);
+        transSource.connect(convolver);
+        convolver.connect(transWet);
+        transWet.connect(audioCtx.destination);
+        applyReverbGain();
+      } catch {}
+    }
+    function rebuildImpulse() {
+      if (!audioCtx || !convolver) return;
+      const preset = settings.reverbPreset;
+      if (preset === 'off') { convolver.buffer = null; return; }
+      const dur = preset === 'cathedral' ? 2.8 : preset === 'hall' ? 1.8 : 0.9;
+      const decay = preset === 'cathedral' ? 3.5 : preset === 'hall' ? 2.6 : 2.0;
+      const len = Math.floor(audioCtx.sampleRate * dur);
+      const buf = audioCtx.createBuffer(2, len, audioCtx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = buf.getChannelData(ch);
+        for (let i = 0; i < len; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+        }
+      }
+      convolver.buffer = buf;
+    }
+    function applyReverbGain() {
+      qariEl.volume = Number(settings.qariVol ?? 1);
+      if (!transDry || !transWet) { audioEl.volume = Number(settings.transVol ?? 1); return; }
+      const vol = Number(settings.transVol ?? 1);
+      const mix = settings.reverbPreset === 'off' ? 0 : Number(settings.reverbMix ?? 0.25);
+      transDry.gain.value = vol * (1 - mix * 0.45);
+      transWet.gain.value = vol * mix;
+    }
+
     function loadSettings() {
       try { return { ...DEFAULT_SETTINGS, ...JSON.parse(localStorage.getItem(KEY_SETTINGS) || '{}') }; }
       catch { return { ...DEFAULT_SETTINGS }; }
     }
     let settings = loadSettings();
+
+    function applySettings() {
+      document.body.dataset.theme = settings.theme || 'dark';
+      document.documentElement.style.setProperty('--arabic-font', settings.font);
+      document.documentElement.style.setProperty('--arabic-size', settings.ar + 'px');
+      document.documentElement.style.setProperty('--trans-size', settings.tr + 'px');
+      document.getElementById('optTheme').value = settings.theme;
+      document.getElementById('optArabicFont').value = settings.font;
+      document.getElementById('optArabicSize').value = settings.ar;
+      document.getElementById('optTransSize').value = settings.tr;
+      document.getElementById('optQari').value = settings.qari;
+      document.getElementById('optQariVol').value = settings.qariVol;
+      document.getElementById('optTransVol').value = settings.transVol;
+      document.getElementById('optReverbPreset').value = settings.reverbPreset;
+      document.getElementById('optReverbMix').value = settings.reverbMix;
+      document.getElementById('optRate').value = settings.rate;
+      document.getElementById('optPitch').value = settings.pitch;
+      document.getElementById('valArabicSize').textContent = settings.ar + 'px';
+      document.getElementById('valTransSize').textContent = settings.tr + 'px';
+      document.getElementById('valQariVol').textContent = Math.round(settings.qariVol * 100) + '%';
+      document.getElementById('valTransVol').textContent = Math.round(settings.transVol * 100) + '%';
+      document.getElementById('valReverbMix').textContent = Math.round(settings.reverbMix * 100) + '%';
+      document.getElementById('valRate').textContent = Number(settings.rate).toFixed(2) + 'x';
+      document.getElementById('valPitch').textContent = Number(settings.pitch).toFixed(2);
+      rebuildImpulse();
+      applyReverbGain();
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (metaTheme) metaTheme.content = getComputedStyle(document.body).getPropertyValue('--bg').trim();
+      localStorage.setItem(KEY_SETTINGS, JSON.stringify(settings));
+    }
 
     function populateVoices() {
       if (!hasSpeech) return;
@@ -408,44 +559,48 @@
       sel.value = [...sel.options].some(o => o.value === targetVal) ? targetVal : 'auto';
     }
 
-    function applySettings() {
-      document.body.dataset.theme = settings.theme || 'dark';
-      document.documentElement.style.setProperty('--arabic-font', settings.font);
-      document.documentElement.style.setProperty('--arabic-size', settings.ar + 'px');
-      document.documentElement.style.setProperty('--trans-size', settings.tr + 'px');
-      document.getElementById('optTheme').value = settings.theme;
-      document.getElementById('optArabicFont').value = settings.font;
-      document.getElementById('optArabicSize').value = settings.ar;
-      document.getElementById('optTransSize').value = settings.tr;
-      document.getElementById('optQari').value = settings.qari;
-      document.getElementById('optRate').value = settings.rate;
-      document.getElementById('optPitch').value = settings.pitch;
-      document.getElementById('valArabicSize').textContent = settings.ar + 'px';
-      document.getElementById('valTransSize').textContent = settings.tr + 'px';
-      document.getElementById('valRate').textContent = Number(settings.rate).toFixed(2) + 'x';
-      document.getElementById('valPitch').textContent = Number(settings.pitch).toFixed(2);
-      const metaTheme = document.querySelector('meta[name="theme-color"]');
-      if (metaTheme) metaTheme.content = getComputedStyle(document.body).getPropertyValue('--bg').trim();
-      localStorage.setItem(KEY_SETTINGS, JSON.stringify(settings));
-    }
-
     function getLastRead() {
       try { return JSON.parse(localStorage.getItem(KEY_LAST) || 'null'); } catch { return null; }
     }
     function setLastRead(surah, ayah) {
       const s = SURAHS.find(x => x[0] === surah);
       localStorage.setItem(KEY_LAST, JSON.stringify({ surah, name: s ? s[1] : '', ayah }));
-      renderResumeBar();
+      renderResumeCard();
       document.querySelectorAll('.ayah-card').forEach(el => {
         el.classList.toggle('last-read', Number(el.dataset.ayah) === ayah && currentSurah === surah);
       });
     }
-    function renderResumeBar() {
+    function renderResumeCard() {
       const last = getLastRead();
-      const bar = document.getElementById('resumeBar');
-      if (!last) { bar.classList.remove('show'); return; }
-      document.getElementById('resumeText').textContent = `Terakhir dibaca: ${last.surah}. ${last.name} ayat ${last.ayah}`;
-      bar.classList.add('show');
+      const el = document.getElementById('resumeCardText');
+      el.textContent = last ? `${last.surah}. ${last.name} · Ayat ${last.ayah}` : 'Belum ada bacaan tersimpan';
+    }
+
+    function renderSurahGrid(filter = '') {
+      const q = filter.trim().toLowerCase();
+      const list = SURAHS.filter(([num, name]) => !q || String(num) === q || name.toLowerCase().includes(q));
+      document.getElementById('surahGrid').innerHTML = list.map(([num, name, count]) => `
+        <button class="surah-tile" data-s="${num}">
+          <div class="surah-tile-top"><span class="surah-badge">${num}</span><span class="surah-meta-small">${count} ayat</span></div>
+          <div class="surah-name">${name}</div>
+        </button>
+      `).join('');
+      document.querySelectorAll('.surah-tile').forEach(b => { b.onclick = () => openSurah(Number(b.dataset.s), null, true); });
+    }
+
+    function showFrontpage(pushHistory = false) {
+      stopAudio();
+      currentView = 'frontpage';
+      document.getElementById('frontpageView').classList.remove('hidden');
+      document.getElementById('readerView').classList.add('hidden');
+      document.getElementById('readerDock').classList.add('hidden');
+      document.getElementById('surahStrip').classList.add('hidden');
+      document.getElementById('btnBackHome').classList.add('hidden');
+      document.getElementById('btnJump').classList.add('hidden');
+      document.getElementById('btnSaveOffline').classList.add('hidden');
+      document.getElementById('headerTitle').textContent = 'Mushaf AI';
+      renderResumeCard();
+      if (pushHistory) history.pushState({ view: 'frontpage' }, '');
     }
 
     function renderStrip() {
@@ -458,12 +613,6 @@
       if (active) active.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     }
 
-    function populateJumpSelect() {
-      const sel = document.getElementById('jumpSurah');
-      sel.innerHTML = SURAHS.map(([num, name, count]) => `<option value="${num}">${num}. ${name} (${count} ayat)</option>`).join('');
-      sel.value = currentSurah;
-    }
-
     async function fetchSurah(num) {
       const cached = localStorage.getItem(cacheKey(num));
       if (cached) return JSON.parse(cached);
@@ -473,37 +622,37 @@
         const arList = j.data?.[0]?.ayahs || [];
         const trList = j.data?.[1]?.ayahs || [];
         if (arList.length) {
-          return arList.map((a, i) => ({
-            num: a.numberInSurah,
-            globalNum: a.number,
-            ar: a.text,
-            tr: trList[i]?.text || ''
-          }));
+          return arList.map((a, i) => ({ num: a.numberInSurah, globalNum: a.number, ar: a.text, tr: trList[i]?.text || '' }));
         }
       }
       const r1 = await fetch(`https://equran.id/api/v2/surat/${num}`);
       if (!r1.ok) throw new Error('Gagal memuat dari internet');
       const j1 = await r1.json();
-      const ayahs = (j1.data?.ayat || []).map(a => ({
-        num: a.nomorAyat,
-        globalNum: null,
-        ar: a.teksArab,
-        tr: a.teksIndonesia
-      }));
+      const ayahs = (j1.data?.ayat || []).map(a => ({ num: a.nomorAyat, globalNum: null, ar: a.teksArab, tr: a.teksIndonesia }));
       if (!ayahs.length) throw new Error('Data ayat kosong');
       return ayahs;
     }
 
-    async function openSurah(num, targetAyah = null) {
+    async function openSurah(num, targetAyah = null, pushHistory = false) {
       if (num < 1 || num > 114) return;
       stopAudio();
+      currentView = 'reader';
       currentSurah = num;
+      document.getElementById('frontpageView').classList.add('hidden');
+      document.getElementById('readerView').classList.remove('hidden');
+      document.getElementById('readerDock').classList.remove('hidden');
+      document.getElementById('surahStrip').classList.remove('hidden');
+      document.getElementById('btnBackHome').classList.remove('hidden');
+      document.getElementById('btnJump').classList.remove('hidden');
+      document.getElementById('btnSaveOffline').classList.remove('hidden');
       renderStrip();
       const info = SURAHS.find(x => x[0] === num) || [num, 'Surah', 0];
+      document.getElementById('headerTitle').textContent = `${info[0]}. ${info[1]}`;
       document.getElementById('surahTitle').textContent = `${info[0]}. ${info[1]}`;
       document.getElementById('surahMeta').textContent = `${info[2]} Ayat · Geser kanan = berikut · Geser kiri = sebelum`;
       const listEl = document.getElementById('ayahList');
       listEl.innerHTML = `<div class="status-box">Memuat ayat surah ${info[1]}...</div>`;
+      if (pushHistory) history.pushState({ view: 'reader', surah: num }, '');
       try {
         currentAyahs = await fetchSurah(num);
         renderAyahs();
@@ -520,8 +669,7 @@
 
     function renderAyahs() {
       const last = getLastRead();
-      const listEl = document.getElementById('ayahList');
-      listEl.innerHTML = currentAyahs.map((a, idx) => {
+      document.getElementById('ayahList').innerHTML = currentAyahs.map((a, idx) => {
         const isLast = last && last.surah === currentSurah && last.ayah === a.num;
         return `
           <article class="ayah-card ${isLast ? 'last-read' : ''}" data-ayah="${a.num}">
@@ -537,39 +685,44 @@
       }).join('');
     }
 
+    function highlightPlaying(ayahNum) {
+      document.querySelectorAll('.ayah-card').forEach(el => el.classList.toggle('playing', Number(el.dataset.ayah) === ayahNum));
+      const card = document.querySelector(`.ayah-card[data-ayah="${ayahNum}"]`);
+      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
     function stopAudio() {
-      isPlayingAll = false;
+      isPlaying = false; playbackSeq = []; seqIndex = 0;
       qariEl.pause(); qariEl.removeAttribute('src');
       audioEl.pause(); audioEl.removeAttribute('src');
       if (hasSpeech) { try { window.speechSynthesis.cancel(); } catch {} }
+      document.querySelectorAll('.ayah-card').forEach(el => el.classList.remove('playing'));
       document.getElementById('voiceMode').textContent = 'Audio: Siap';
     }
 
-    async function playQariAyah(idx) {
+    function playQariOnce(idx, onDone) {
       const a = currentAyahs[idx];
-      if (!a) return;
-      stopAudio();
-      setLastRead(currentSurah, a.num);
+      if (!a) return onDone && onDone();
       const qari = settings.qari || 'ar.alafasy';
-      document.getElementById('voiceMode').textContent = `Memuat Qari ayat ${a.num}...`;
-      try {
-        const res = await fetch(`https://api.alquran.cloud/v1/ayah/${currentSurah}:${a.num}/${qari}`);
-        let audioUrl = '';
-        if (res.ok) {
-          const js = await res.json();
-          audioUrl = js?.data?.audio || '';
+      highlightPlaying(a.num);
+      setLastRead(currentSurah, a.num);
+      document.getElementById('voiceMode').textContent = `Qari ayat ${a.num}...`;
+      (async () => {
+        try {
+          let url = '';
+          const res = await fetch(`https://api.alquran.cloud/v1/ayah/${currentSurah}:${a.num}/${qari}`);
+          if (res.ok) url = (await res.json())?.data?.audio || '';
+          if (!url && a.globalNum) url = `https://cdn.islamic.network/quran/audio/128/${qari}/${a.globalNum}.mp3`;
+          if (!url) throw new Error('no audio');
+          qariEl.volume = Number(settings.qariVol ?? 1);
+          qariEl.src = url;
+          qariEl.onended = () => onDone && onDone();
+          qariEl.onerror = () => onDone && onDone();
+          await qariEl.play();
+        } catch {
+          if (onDone) onDone();
         }
-        if (!audioUrl && a.globalNum) {
-          audioUrl = `https://cdn.islamic.network/quran/audio/128/${qari}/${a.globalNum}.mp3`;
-        }
-        if (!audioUrl) throw new Error('URL audio kosong');
-        qariEl.src = audioUrl;
-        qariEl.onended = () => { document.getElementById('voiceMode').textContent = 'Audio: Siap'; };
-        document.getElementById('voiceMode').textContent = `Qari ayat ${a.num} (${qari})`;
-        await qariEl.play();
-      } catch {
-        document.getElementById('voiceMode').textContent = 'Audio ayat gagal diputar';
-      }
+      })();
     }
 
     function pickVoice() {
@@ -584,6 +737,8 @@
     function speakText(text, onDone) {
       const cleanText = (text || '').trim();
       if (!cleanText) return onDone && onDone();
+      const vol = Number(settings.transVol ?? 1);
+      if (vol <= 0) return onDone && onDone();
       if (hasSpeech) {
         try {
           window.speechSynthesis.cancel();
@@ -593,8 +748,9 @@
           if (voice) u.voice = voice;
           u.rate = Number(settings.rate) || 1.0;
           u.pitch = Number(settings.pitch) || 1.0;
+          u.volume = vol;
           let started = false;
-          u.onstart = () => { started = true; document.getElementById('voiceMode').textContent = `TTS: ${voice ? voice.name.slice(0, 16) : 'AI HP'}`; };
+          u.onstart = () => { started = true; document.getElementById('voiceMode').textContent = `TTS: ${voice ? voice.name.slice(0, 14) : 'AI HP'}`; };
           u.onend = () => onDone && onDone();
           u.onerror = () => playFallbackTts(cleanText, onDone);
           window.speechSynthesis.speak(u);
@@ -606,52 +762,85 @@
     }
 
     function playFallbackTts(text, onDone) {
-      document.getElementById('voiceMode').textContent = 'TTS: Cadangan Online';
+      ensureTransAudioGraph();
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      applyReverbGain();
+      document.getElementById('voiceMode').textContent = `Terjemah Reverb (${settings.reverbPreset})`;
       audioEl.src = `https://translate.google.com/translate_tts?ie=UTF-8&tl=id&client=tw-ob&q=${encodeURIComponent(text.slice(0, 195))}`;
       audioEl.playbackRate = Number(settings.rate) || 1.0;
       audioEl.onended = () => onDone && onDone();
-      audioEl.onerror = () => { document.getElementById('voiceMode').textContent = 'TTS tidak tersedia'; if (onDone) onDone(); };
-      audioEl.play().catch(() => { document.getElementById('voiceMode').textContent = 'Audio diblokir'; });
+      audioEl.onerror = () => { if (onDone) onDone(); };
+      audioEl.play().catch(() => { if (onDone) onDone(); });
     }
 
-    function speakAyah(idx) {
-      const a = currentAyahs[idx];
-      if (!a) return;
-      setLastRead(currentSurah, a.num);
-      speakText(a.tr);
-    }
-
-    function playAllFrom(idx = 0) {
-      if (!currentAyahs.length) return;
-      isPlayingAll = true;
-      playIndex = idx;
-      const step = () => {
-        if (!isPlayingAll || playIndex >= currentAyahs.length) { stopAudio(); return; }
-        const a = currentAyahs[playIndex];
-        const card = document.querySelector(`.ayah-card[data-ayah="${a.num}"]`);
-        if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        setLastRead(currentSurah, a.num);
-        speakText(a.tr, () => { playIndex += 1; step(); });
+    function startSequence(steps) {
+      stopAudio();
+      if (!steps.length) return;
+      isPlaying = true;
+      playbackSeq = steps;
+      seqIndex = 0;
+      const run = () => {
+        if (!isPlaying || seqIndex >= playbackSeq.length) { stopAudio(); return; }
+        const step = playbackSeq[seqIndex++];
+        if (step.type === 'qari') {
+          playQariOnce(step.idx, run);
+        } else {
+          const a = currentAyahs[step.idx];
+          if (!a) return run();
+          highlightPlaying(a.num);
+          setLastRead(currentSurah, a.num);
+          speakText(a.tr, run);
+        }
       };
-      step();
+      run();
     }
 
+    function playQariAyah(idx) { startSequence([{ type: 'qari', idx }]); }
+    function speakAyah(idx) { startSequence([{ type: 'trans', idx }]); }
+
+    document.getElementById('btnQariCont').onclick = () => {
+      startSequence(currentAyahs.map((_, idx) => ({ type: 'qari', idx })));
+    };
+    document.getElementById('btnBothOne').onclick = () => {
+      const last = getLastRead();
+      let idx = 0;
+      if (last && last.surah === currentSurah) {
+        const found = currentAyahs.findIndex(a => a.num === last.ayah);
+        if (found >= 0) idx = found;
+      }
+      startSequence([{ type: 'qari', idx }, { type: 'trans', idx }]);
+    };
+    document.getElementById('btnBothCont').onclick = () => {
+      const seq = [];
+      currentAyahs.forEach((_, idx) => { seq.push({ type: 'qari', idx }, { type: 'trans', idx }); });
+      startSequence(seq);
+    };
+    document.getElementById('btnTransCont').onclick = () => {
+      startSequence(currentAyahs.map((_, idx) => ({ type: 'trans', idx })));
+    };
+
+    // Swipe di halaman bacaan: kanan = berikut, kiri = sebelum
     let touchX = 0, touchY = 0;
-    const swipeArea = document.getElementById('swipeArea');
-    swipeArea.addEventListener('touchstart', (e) => {
+    const readerView = document.getElementById('readerView');
+    readerView.addEventListener('touchstart', (e) => {
       const t = e.changedTouches[0];
       touchX = t.clientX; touchY = t.clientY;
     }, { passive: true });
-    swipeArea.addEventListener('touchend', (e) => {
+    readerView.addEventListener('touchend', (e) => {
       const t = e.changedTouches[0];
       const dx = t.clientX - touchX;
       const dy = t.clientY - touchY;
       if (Math.abs(dx) > 75 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-        if (dx > 0 && currentSurah < 114) openSurah(currentSurah + 1);
-        if (dx < 0 && currentSurah > 1) openSurah(currentSurah - 1);
+        if (dx > 0 && currentSurah < 114) openSurah(currentSurah + 1, null, true);
+        if (dx < 0 && currentSurah > 1) openSurah(currentSurah - 1, null, true);
       }
     }, { passive: true });
 
+    window.addEventListener('popstate', () => {
+      if (currentView === 'reader') showFrontpage(false);
+    });
+
+    // Modal & kontrol
     const settingsModal = document.getElementById('settingsModal');
     document.getElementById('btnSettings').onclick = () => { populateVoices(); applySettings(); settingsModal.classList.add('open'); };
     document.getElementById('closeSettings').onclick = () => settingsModal.classList.remove('open');
@@ -661,34 +850,48 @@
     document.getElementById('optArabicSize').oninput = (e) => { settings.ar = Number(e.target.value); applySettings(); };
     document.getElementById('optTransSize').oninput = (e) => { settings.tr = Number(e.target.value); applySettings(); };
     document.getElementById('optQari').onchange = (e) => { settings.qari = e.target.value; applySettings(); };
+    document.getElementById('optQariVol').oninput = (e) => { settings.qariVol = Number(e.target.value); applySettings(); };
     document.getElementById('optVoice').onchange = (e) => { settings.voiceURI = e.target.value === 'auto' ? 'auto' : decodeURIComponent(e.target.value); applySettings(); };
+    document.getElementById('optTransVol').oninput = (e) => { settings.transVol = Number(e.target.value); applySettings(); };
+    document.getElementById('optReverbPreset').onchange = (e) => { settings.reverbPreset = e.target.value; applySettings(); };
+    document.getElementById('optReverbMix').oninput = (e) => { settings.reverbMix = Number(e.target.value); applySettings(); };
     document.getElementById('optRate').oninput = (e) => { settings.rate = Number(e.target.value); applySettings(); };
     document.getElementById('optPitch').oninput = (e) => { settings.pitch = Number(e.target.value); applySettings(); };
     document.getElementById('btnTestVoice').onclick = () => speakText('Segala puji bagi Allah, Tuhan seluruh alam.');
 
+    document.getElementById('btnBackHome').onclick = () => showFrontpage(true);
+    document.getElementById('resumeCard').onclick = () => {
+      const last = getLastRead();
+      if (last) openSurah(last.surah, last.ayah, true);
+      else openSurah(1, null, true);
+    };
+    document.getElementById('searchSurah').oninput = (e) => renderSurahGrid(e.target.value);
     document.getElementById('btnSaveOffline').onclick = () => {
       if (!currentAyahs.length) return;
       localStorage.setItem(cacheKey(currentSurah), JSON.stringify(currentAyahs));
       alert(`Surah ${currentSurah} disimpan untuk offline.`);
     };
     document.getElementById('btnStopAudio').onclick = stopAudio;
-    document.getElementById('btnPlayAll').onclick = () => playAllFrom(0);
-    document.getElementById('btnResume').onclick = () => { const last = getLastRead(); if (last) openSurah(last.surah, last.ayah); };
-    document.getElementById('btnJump').onclick = () => { populateJumpSelect(); document.getElementById('jumpModal').classList.add('open'); };
+    document.getElementById('btnJump').onclick = () => {
+      const sel = document.getElementById('jumpSurah');
+      sel.innerHTML = SURAHS.map(([num, name, count]) => `<option value="${num}">${num}. ${name} (${count} ayat)</option>`).join('');
+      sel.value = currentSurah;
+      document.getElementById('jumpModal').classList.add('open');
+    };
     document.getElementById('closeJump').onclick = () => document.getElementById('jumpModal').classList.remove('open');
     document.getElementById('goJump').onclick = () => {
       const s = Number(document.getElementById('jumpSurah').value);
       const ay = Number(document.getElementById('jumpAyah').value) || null;
       document.getElementById('jumpModal').classList.remove('open');
-      openSurah(s, ay);
+      openSurah(s, ay, true);
     };
 
     if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(() => {});
     if (hasSpeech) { window.speechSynthesis.onvoiceschanged = populateVoices; populateVoices(); }
     applySettings();
-    renderResumeBar();
-    const initial = getLastRead();
-    openSurah(initial ? initial.surah : 1, initial ? initial.ayah : null);
+    renderSurahGrid();
+    renderResumeCard();
+    history.replaceState({ view: 'frontpage' }, '');
   </script>
 </body>
 </html>
