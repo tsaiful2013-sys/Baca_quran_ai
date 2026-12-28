@@ -546,7 +546,7 @@
     ];
 
     const KEY_LAST = 'mushaf_last_read_v1';
-    const KEY_SETTINGS = 'mushaf_settings_v17';
+    const KEY_SETTINGS = 'mushaf_settings_v18';
     const DEFAULT_SETTINGS = {
       theme: 'dark',
       font: "'KFGQPCV30', 'UthmanicVer18', 'Noto Naskh Arabic', serif",
@@ -573,6 +573,7 @@
     let sleepEndTime = 0;
     let activeMode = 'qariCont';
     let wakeLock = null;
+    let playbackSession = 0;
 
     const qariEl = document.getElementById('qariAudio');
     const audioEl = document.getElementById('fallbackAudio');
@@ -870,10 +871,14 @@
       }).join('');
     }
 
+    let lastScrolledAyah = null;
     function highlightPlaying(ayahNum) {
       document.querySelectorAll('.ayah-card').forEach(el => el.classList.toggle('playing', Number(el.dataset.ayah) === ayahNum));
       const card = document.querySelector(`.ayah-card[data-ayah="${ayahNum}"]`);
-      if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      if (card && lastScrolledAyah !== ayahNum) {
+        lastScrolledAyah = ayahNum;
+        card.scrollIntoView({ behavior: 'auto', block: 'nearest' });
+      }
     }
 
     async function requestWakeLock() {
@@ -937,6 +942,7 @@
     }
 
     function stopAudio() {
+      playbackSession += 1; lastScrolledAyah = null;
       isPlaying = false; isPaused = false; currentStepType = null;
       playbackSeq = []; seqIndex = 0;
       qariEl.pause();
@@ -1024,8 +1030,9 @@
         qariEl.oncanplay = () => {
           document.getElementById('voiceMode').textContent = `Qari ayat ${a.num} (${qariKey.split('_')[0]})`;
         };
-        qariEl.onended = () => done();
-        qariEl.onerror = () => {
+        const expectedSrc = url;
+        qariEl.onended = () => { if (qariEl.src === expectedSrc) done(); };
+        qariEl.onerror = () => { if (qariEl.src !== expectedSrc) return;
           if (attempt < urls.length) tryNext();
           else done();
         };
@@ -1108,8 +1115,9 @@
         qariEl.oncanplay = () => {
           document.getElementById('voiceMode').textContent = 'Bismillah';
         };
-        qariEl.onended = () => done();
-        qariEl.onerror = () => {
+        const expectedSrc = url;
+        qariEl.onended = () => { if (qariEl.src === expectedSrc) done(); };
+        qariEl.onerror = () => { if (qariEl.src !== expectedSrc) return;
           if (attempt < urls.length) tryNext();
           else done();
         };
@@ -1128,12 +1136,15 @@
     function startSequence(steps) {
       stopAudio();
       if (!steps.length) return;
+      const sessionId = ++playbackSession;
+      lastScrolledAyah = null;
       isPlaying = true;
       isPaused = false;
       playbackSeq = steps;
       seqIndex = 0;
       updatePlayPauseBtn();
       const run = () => {
+        if (sessionId !== playbackSession) return;
         if (!isPlaying || seqIndex >= playbackSeq.length) { stopAudio(); return; }
         const step = playbackSeq[seqIndex++];
         currentStepType = step.type;
@@ -1193,7 +1204,7 @@
       const t = e.changedTouches[0];
       const dx = t.clientX - touchX;
       const dy = t.clientY - touchY;
-      if (Math.abs(dx) > 75 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+      if (Math.abs(dx) > 120 && Math.abs(dx) > Math.abs(dy) * 2.2) {
         if (dx > 0 && currentSurah < 114) openSurah(currentSurah + 1, null, true);
         if (dx < 0 && currentSurah > 1) openSurah(currentSurah - 1, null, true);
       }

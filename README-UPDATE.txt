@@ -1,7 +1,7 @@
-# Baca_quran_ai (Paket Update v2.7)
+# Baca_quran_ai (Paket Update v2.8)
 
 Perubahan:
-1. Perbaikan dock atas (header) yang masih ikut terscroll di HP/PWA: mengganti overflow-x: hidden pada html/body menjadi overflow-x: clip agar position: fixed tidak rusak di Android/WebView.
-2. Menambahkan transform: translate3d(0,0,0) dan will-change: transform pada header serta dock bawah agar benar-benar terkunci di layar.
-3. Penyesuaian padding-top otomatis mengikuti tinggi aktual header (syncHeaderPadding).
-4. sw.js dinaikkan ke mushaf-ai-v2.7 dan settings ke mushaf_settings_v17.
+- Menambah playbackSession agar callback audio/TTS lama tidak menumpuk atau melompat ke akhir urutan.
+- Mengubah scrollIntoView saat highlight ayat menjadi behavior: 'auto' + block: 'nearest' dengan deduplikasi ayat agar tidak bentrok dengan scroll manual.
+- Memperketat ambang swipe antar-surah agar tidak mudah kepicu saat scroll di HP.
+- sw.js dinaikkan ke mushaf-ai-v2.8 dan settings ke mushaf_settings_v18.
