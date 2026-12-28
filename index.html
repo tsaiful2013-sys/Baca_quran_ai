@@ -451,7 +451,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.16</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.18</div>
       </div>
 
       <div class="resume-card" id="resumeCard" style="margin-bottom:0;">
@@ -491,8 +491,8 @@
           <option value="45">45 mnt</option>
           <option value="60">60 mnt</option>
         </select>
-        <span class="hint" id="timerBadge" style="color:var(--gold);font-weight:700;font-size:11px;"></span>
-        <button id="btnStopAudio">Timer Off</button>
+        <span class="hint" id="timerBadge" style="color:var(--gold);font-weight:700;font-size:11px;font-variant-numeric:tabular-nums;display:inline-block;width:36px;text-align:right;white-space:nowrap;"></span>
+        
       </div>
     </div>
     <div class="dock-btns">
@@ -653,14 +653,14 @@
 
     const KEY_LAST = 'mushaf_last_read_v1';
     const KEY_PLAY_POS = 'mushaf_play_pos_v1';
-    const KEY_SETTINGS = 'mushaf_settings_v26';
+    const KEY_SETTINGS = 'mushaf_settings_v27';
     const DEFAULT_SETTINGS = {
       theme: 'dark',
       font: "'KFGQPCV30', 'UthmanicVer18', 'Noto Naskh Arabic', serif",
       ar: 30, tr: 15, qari: 'Alafasy_128kbps',
       qariVol: 1.0, transVol: 1.0,
       reverbPreset: 'room', reverbMix: 0.25, wordByWord: 'off', wbwSize: 12,
-      voiceURI: 'auto', rate: 1.0, pitch: 1.0
+      voiceURI: 'auto', rate: 1.0, pitch: 1.0, sleepTimerMinutes: 0
     };
     const cacheKey = (n) => `mushaf_surah_v2_${n}`;
 
@@ -769,6 +769,11 @@
       applyReverbGain();
       const metaTheme = document.querySelector('meta[name="theme-color"]');
       if (metaTheme) metaTheme.content = getComputedStyle(document.body).getPropertyValue('--bg').trim();
+      const optTimerEl = document.getElementById('optTimer');
+      if (optTimerEl) {
+        const savedMins = Number(settings.sleepTimerMinutes || 0);
+        optTimerEl.value = String(savedMins);
+      }
       localStorage.setItem(KEY_SETTINGS, JSON.stringify(settings));
     }
 
@@ -1192,13 +1197,18 @@
       if (badge) badge.textContent = '';
     }
 
-    function setSleepTimer(minutes) {
-      clearSleepTimer();
-      const mins = Number(minutes) || 0;
-      if (mins <= 0) return;
+    function armSleepTimerCountdown(mins) {
+      if (sleepTimerId) { clearTimeout(sleepTimerId); sleepTimerId = null; }
+      if (sleepTickId) { clearInterval(sleepTickId); sleepTickId = null; }
+      sleepEndTime = 0;
+      releaseWakeLock();
+      const badge = document.getElementById('timerBadge');
+      if (!mins || mins <= 0) {
+        if (badge) badge.textContent = '';
+        return;
+      }
       requestWakeLock();
       sleepEndTime = Date.now() + mins * 60 * 1000;
-      const badge = document.getElementById('timerBadge');
       const updateBadge = () => {
         const rem = Math.max(0, Math.ceil((sleepEndTime - Date.now()) / 1000));
         const m = Math.floor(rem / 60);
@@ -1210,9 +1220,19 @@
       sleepTimerId = setTimeout(() => {
         stopAudio();
         clearSleepTimer();
-        document.getElementById('optTimer').value = '0';
-        document.getElementById('voiceMode').textContent = 'Timer selesai · Audio dijeda';
+        document.getElementById('voiceMode').textContent = `Timer ${mins} mnt selesai · Audio dijeda`;
       }, mins * 60 * 1000);
+    }
+
+    function setSleepTimer(minutes, persist = true) {
+      const mins = Number(minutes) || 0;
+      if (persist) {
+        settings.sleepTimerMinutes = mins;
+        localStorage.setItem(KEY_SETTINGS, JSON.stringify(settings));
+      }
+      clearSleepTimer();
+      if (mins <= 0) return;
+      armSleepTimerCountdown(mins);
     }
 
     function updatePlayPauseBtn() {
@@ -1430,6 +1450,10 @@
       lastScrolledAyah = null;
       isPlaying = true;
       isPaused = false;
+      const defaultTimerMins = Number(settings.sleepTimerMinutes || 0);
+      if (defaultTimerMins > 0 && !sleepTimerId) {
+        armSleepTimerCountdown(defaultTimerMins);
+      }
       playbackSeq = steps;
       seqIndex = 0;
       updatePlayPauseBtn();
@@ -1584,11 +1608,7 @@
       alert(`Surah ${currentSurah} disimpan untuk offline.`);
     };
     document.getElementById('optTimer').onchange = (e) => setSleepTimer(e.target.value);
-    document.getElementById('btnStopAudio').onclick = () => {
-      stopAudio();
-      clearSleepTimer();
-      document.getElementById('optTimer').value = '0';
-    };
+
     document.getElementById('btnJump').onclick = () => {
       const sel = document.getElementById('jumpSurah');
       sel.innerHTML = SURAHS.map(([num, name, count]) => `<option value="${num}">${num}. ${name} (${count} ayat)</option>`).join('');
