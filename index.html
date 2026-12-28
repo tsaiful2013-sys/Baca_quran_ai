@@ -531,7 +531,7 @@
     ];
 
     const KEY_LAST = 'mushaf_last_read_v1';
-    const KEY_SETTINGS = 'mushaf_settings_v11';
+    const KEY_SETTINGS = 'mushaf_settings_v13';
     const DEFAULT_SETTINGS = {
       theme: 'dark',
       font: "'KFGQPCV30', 'UthmanicVer18', 'Noto Naskh Arabic', serif",
@@ -720,6 +720,17 @@
       if (active) active.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
     }
 
+    function cleanQuranArabic(text) {
+      if (!text) return '';
+      return text
+        // Hapus tanda rubu' hizb / bulatan matahari (U+06DE) + variasi selector / spasi di sekitarnya
+        .replace(/[\u06DE\uFE0E\uFE0F]/g, '')
+        // Hapus nomor ayat Arab di akhir teks bila ikut terbawa
+        .replace(/[\u0660-\u0669\u06F0-\u06F9]+$/g, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+    }
+
     async function fetchSurah(num) {
       const cached = localStorage.getItem(cacheKey(num));
       if (cached) return JSON.parse(cached);
@@ -729,13 +740,13 @@
         const arList = j.data?.[0]?.ayahs || [];
         const trList = j.data?.[1]?.ayahs || [];
         if (arList.length) {
-          return arList.map((a, i) => ({ num: a.numberInSurah, globalNum: a.number, ar: a.text, tr: trList[i]?.text || '' }));
+          return arList.map((a, i) => ({ num: a.numberInSurah, globalNum: a.number, ar: cleanQuranArabic(a.text), tr: trList[i]?.text || '' }));
         }
       }
       const r1 = await fetch(`https://equran.id/api/v2/surat/${num}`);
       if (!r1.ok) throw new Error('Gagal memuat dari internet');
       const j1 = await r1.json();
-      const ayahs = (j1.data?.ayat || []).map(a => ({ num: a.nomorAyat, globalNum: null, ar: a.teksArab, tr: a.teksIndonesia }));
+      const ayahs = (j1.data?.ayat || []).map(a => ({ num: a.nomorAyat, globalNum: null, ar: cleanQuranArabic(a.teksArab), tr: a.teksIndonesia }));
       if (!ayahs.length) throw new Error('Data ayat kosong');
       return ayahs;
     }
@@ -828,7 +839,7 @@
         return `
           <article class="ayah-card ${isLast ? 'last-read' : ''}" data-ayah="${a.num}" onclick="playByMode(${idx})">
             <div class="ayah-meta"><span class="ayah-num">${a.num}</span><span>${isLast ? 'Terakhir dibaca' : ''}</span></div>
-            <div class="arabic">${a.ar}</div>
+            <div class="arabic">${cleanQuranArabic(a.ar)}</div>
             <div class="translation">${a.tr}</div>
             <div class="ayah-actions">
               <button class="gold" onclick="event.stopPropagation(); speakAyah(${idx})">Baca Terjemah</button>
