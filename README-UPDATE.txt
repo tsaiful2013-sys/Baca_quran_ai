@@ -1,6 +1,5 @@
-# Baca_quran_ai (Paket Update v2.4)
+# Baca_quran_ai (Paket Update v2.5)
 
-Perubahan:
-- Mengembalikan pembersihan awal ke bentuk aman (tanpa menyentuh variation selectors).
-- Menambahkan koreksi khusus tanda/ornamen setelah waw (seperti pada قالوا / متنا di tangkapan layar) tanpa menghapus harakat atau tanda waqaf yang benar.
-- sw.js dinaikkan ke mushaf-ai-v2.4.
+Isi paket:
+- index.html: pembersihan tanda pada teks Arab tetap aman + pengaturan ligature pada .arabic + settings v15.
+- sw.js: cache dinaikkan ke mushaf-ai-v2.5.

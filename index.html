@@ -265,7 +265,7 @@
     body[data-theme="light"] .ayah-num,
     body[data-theme="sepia"] .ayah-num { color: #fff; }
     body:not([data-theme="light"]):not([data-theme="sepia"]) .ayah-num { color: #14120d; }
-    .arabic { font-family: var(--arabic-font); font-size: var(--arabic-size); line-height: 2.15; text-align: right; direction: rtl; margin-bottom: 12px; color: var(--arabic-text); }
+    .arabic { font-family: var(--arabic-font); font-variant-ligatures: contextual; font-size: var(--arabic-size); line-height: 2.15; text-align: right; direction: rtl; margin-bottom: 12px; color: var(--arabic-text); }
     .translation { font-size: var(--trans-size); line-height: 1.6; color: var(--text); margin-bottom: 12px; }
     .ayah-actions { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; }
     .ayah-actions button { flex: 1 1 0; padding: 8px 6px; font-size: 12px; white-space: nowrap; }
@@ -531,7 +531,7 @@
     ];
 
     const KEY_LAST = 'mushaf_last_read_v1';
-    const KEY_SETTINGS = 'mushaf_settings_v14';
+    const KEY_SETTINGS = 'mushaf_settings_v15';
     const DEFAULT_SETTINGS = {
       theme: 'dark',
       font: "'KFGQPCV30', 'UthmanicVer18', 'Noto Naskh Arabic', serif",
