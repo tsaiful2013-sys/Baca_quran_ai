@@ -439,7 +439,7 @@
       <div class="actions">
         <button id="btnSettings">Pengaturan</button>
         <button id="btnJump" class="hidden">Lompat</button>
-        <button id="btnSaveOffline" class="hidden">Simpan</button>
+        
       </div>
     </div>
     <div class="surah-strip hidden" id="surahStrip"></div>
@@ -451,7 +451,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.18</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.19</div>
       </div>
 
       <div class="resume-card" id="resumeCard" style="margin-bottom:0;">
@@ -500,6 +500,30 @@
       <button class="mode-btn" id="btnBothOne" data-mode="bothOne">Qari+Terj.<br>(1 Ayat)</button>
       <button class="mode-btn" id="btnBothCont" data-mode="bothCont">Qari+Terj.<br>(Kontinyu)</button>
       <button class="mode-btn" id="btnTransCont" data-mode="transCont">Terjemah<br>Kontinyu</button>
+    </div>
+  </div>
+
+
+  <!-- MODAL UNDUH OFFLINE 114 SURAH -->
+  <div class="modal" id="offlinePromptModal">
+    <div class="modal-panel">
+      <div style="font-weight:700;color:var(--gold);font-size:15px;">Siapkan Al-Qur'an & Terjemahan Offline</div>
+      <div class="hint" style="line-height:1.5;">
+        Unduh seluruh 114 surah beserta terjemahannya sekarang agar siap dibaca offline. Atau tutup saja: surah yang aktif beserta <b>1–2 surah sebelum & sesudahnya</b> akan otomatis tersimpan saat Anda online.
+      </div>
+      <div id="offlineProgressWrap" class="hidden" style="display:grid;gap:6px;">
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--gold);font-weight:700;">
+          <span id="offlineProgressText">Mengunduh...</span>
+          <span id="offlineProgressPct" style="font-variant-numeric:tabular-nums;">0%</span>
+        </div>
+        <div style="width:100%;height:8px;background:var(--bg);border:1px solid var(--border);border-radius:999px;overflow:hidden;">
+          <div id="offlineProgressBar" style="height:100%;width:0%;background:var(--gold);transition:width 0.2s;"></div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;">
+        <button type="button" id="btnLaterOffline">Nanti (Otomatis Bertahap)</button>
+        <button type="button" class="gold" id="btnDownloadAllOffline">Unduh Semua (114 Surah)</button>
+      </div>
     </div>
   </div>
 
@@ -653,7 +677,7 @@
 
     const KEY_LAST = 'mushaf_last_read_v1';
     const KEY_PLAY_POS = 'mushaf_play_pos_v1';
-    const KEY_SETTINGS = 'mushaf_settings_v27';
+    const KEY_SETTINGS = 'mushaf_settings_v28';
     const DEFAULT_SETTINGS = {
       theme: 'dark',
       font: "'KFGQPCV30', 'UthmanicVer18', 'Noto Naskh Arabic', serif",
@@ -879,7 +903,6 @@
       document.getElementById('surahStrip').classList.add('hidden');
       document.getElementById('btnBackHome').classList.add('hidden');
       document.getElementById('btnJump').classList.add('hidden');
-      document.getElementById('btnSaveOffline').classList.add('hidden');
       document.getElementById('headerTitle').textContent = 'Mushaf AI';
       renderResumeCard();
       if (pushHistory) history.pushState({ view: 'frontpage' }, '');
@@ -907,25 +930,7 @@
         .trim();
     }
 
-    async function fetchSurah(num) {
-      const cached = localStorage.getItem(cacheKey(num));
-      if (cached) return JSON.parse(cached);
-      const r = await fetch(`https://api.alquran.cloud/v1/surah/${num}/editions/quran-uthmani,id.indonesian`);
-      if (r.ok) {
-        const j = await r.json();
-        const arList = j.data?.[0]?.ayahs || [];
-        const trList = j.data?.[1]?.ayahs || [];
-        if (arList.length) {
-          return arList.map((a, i) => ({ num: a.numberInSurah, globalNum: a.number, ar: cleanQuranArabic(a.text), tr: trList[i]?.text || '' }));
-        }
-      }
-      const r1 = await fetch(`https://equran.id/api/v2/surat/${num}`);
-      if (!r1.ok) throw new Error('Gagal memuat dari internet');
-      const j1 = await r1.json();
-      const ayahs = (j1.data?.ayat || []).map(a => ({ num: a.nomorAyat, globalNum: null, ar: cleanQuranArabic(a.teksArab), tr: a.teksIndonesia }));
-      if (!ayahs.length) throw new Error('Data ayat kosong');
-      return ayahs;
-    }
+    async function fetchSurah(num) { return fetchAndStoreSurah(num); }
 
     async function openSurah(num, targetAyah = null, pushHistory = false) {
       if (num < 1 || num > 114) return;
@@ -940,7 +945,6 @@
       document.getElementById('surahStrip').classList.remove('hidden');
       document.getElementById('btnBackHome').classList.remove('hidden');
       document.getElementById('btnJump').classList.remove('hidden');
-      document.getElementById('btnSaveOffline').classList.remove('hidden');
       renderStrip();
       const info = SURAHS.find(x => x[0] === num) || [num, 'Surah', 0, ''];
       document.getElementById('headerTitle').textContent = `${info[0]}. ${info[1]}`;
@@ -952,6 +956,7 @@
       try {
         currentAyahs = await fetchSurah(num);
         renderAyahs();
+        prefetchNeighborSurahs(num);
         const savedPos = getPlayPos();
         if (savedPos && Number(savedPos.surah) === Number(num)) {
           activePlayAyah = Number(savedPos.ayah);
@@ -1602,11 +1607,7 @@
       else openSurah(1, null, true);
     };
     document.getElementById('searchSurah').oninput = (e) => renderSurahGrid(e.target.value);
-    document.getElementById('btnSaveOffline').onclick = () => {
-      if (!currentAyahs.length) return;
-      localStorage.setItem(cacheKey(currentSurah), JSON.stringify(currentAyahs));
-      alert(`Surah ${currentSurah} disimpan untuk offline.`);
-    };
+
     document.getElementById('optTimer').onchange = (e) => setSleepTimer(e.target.value);
 
     document.getElementById('btnJump').onclick = () => {
@@ -1636,11 +1637,139 @@
     }
     window.addEventListener('resize', syncHeaderPadding);
 
+
+    const KEY_OFFLINE_PROMPT = 'mushaf_offline_prompt_shown_v1';
+    const KEY_OFFLINE_DONE = 'mushaf_offline_complete_v1';
+    let isDownloadingAll = false;
+
+    function isSurahCached(num) {
+      try { return Boolean(localStorage.getItem(cacheKey(num))); } catch { return false; }
+    }
+
+    function countCachedSurahs() {
+      let c = 0;
+      for (let i = 1; i <= 114; i++) if (isSurahCached(i)) c++;
+      return c;
+    }
+
+    async function fetchAndStoreSurah(num) {
+      const cached = localStorage.getItem(cacheKey(num));
+      if (cached) return JSON.parse(cached);
+      let ayahs = null;
+      const r = await fetch(`https://api.alquran.cloud/v1/surah/${num}/editions/quran-uthmani,id.indonesian`);
+      if (r.ok) {
+        const j = await r.json();
+        const arList = j.data?.[0]?.ayahs || [];
+        const trList = j.data?.[1]?.ayahs || [];
+        if (arList.length) {
+          ayahs = arList.map((a, i) => ({
+            num: a.numberInSurah,
+            globalNum: a.number,
+            ar: cleanQuranArabic(a.text),
+            tr: trList[i]?.text || ''
+          }));
+        }
+      }
+      if (!ayahs) {
+        const r1 = await fetch(`https://equran.id/api/v2/surat/${num}`);
+        if (!r1.ok) throw new Error('Gagal memuat dari internet');
+        const j1 = await r1.json();
+        ayahs = (j1.data?.ayat || []).map(a => ({
+          num: a.nomorAyat,
+          globalNum: null,
+          ar: cleanQuranArabic(a.teksArab),
+          tr: a.teksIndonesia
+        }));
+      }
+      if (!ayahs || !ayahs.length) throw new Error('Data ayat kosong');
+      try { localStorage.setItem(cacheKey(num), JSON.stringify(ayahs)); } catch {}
+      return ayahs;
+    }
+
+    async function prefetchNeighborSurahs(centerNum) {
+      const targets = [
+        centerNum,
+        centerNum - 1, centerNum + 1,
+        centerNum - 2, centerNum + 2
+      ].filter(n => n >= 1 && n <= 114);
+      for (const n of targets) {
+        if (n === centerNum) continue;
+        if (isSurahCached(n)) continue;
+        try { await fetchAndStoreSurah(n); } catch {}
+      }
+    }
+
+    async function downloadAllSurahsOffline() {
+      if (isDownloadingAll) return;
+      isDownloadingAll = true;
+      const wrap = document.getElementById('offlineProgressWrap');
+      const txt = document.getElementById('offlineProgressText');
+      const pct = document.getElementById('offlineProgressPct');
+      const bar = document.getElementById('offlineProgressBar');
+      const btnAll = document.getElementById('btnDownloadAllOffline');
+      const btnLater = document.getElementById('btnLaterOffline');
+      wrap.classList.remove('hidden');
+      btnAll.disabled = true;
+      btnLater.disabled = true;
+
+      let done = 0;
+      let failed = 0;
+      for (let s = 1; s <= 114; s++) {
+        txt.textContent = `Mengunduh surah ${s}/114...`;
+        try {
+          await fetchAndStoreSurah(s);
+        } catch {
+          failed++;
+        }
+        done++;
+        const p = Math.round((done / 114) * 100);
+        pct.textContent = `${p}%`;
+        bar.style.width = `${p}%`;
+      }
+
+      isDownloadingAll = false;
+      btnAll.disabled = false;
+      btnLater.disabled = false;
+      const totalCached = countCachedSurahs();
+      if (totalCached >= 114) {
+        try { localStorage.setItem(KEY_OFFLINE_DONE, '1'); } catch {}
+        txt.textContent = `Selesai! 114/114 surah tersimpan offline.`;
+        setTimeout(() => {
+          document.getElementById('offlinePromptModal').classList.remove('open');
+        }, 900);
+      } else {
+        txt.textContent = `Tersimpan ${totalCached}/114 surah (${failed} gagal, coba lagi saat sinyal stabil).`;
+        btnAll.textContent = 'Lanjutkan Unduh';
+      }
+    }
+
+    function maybeShowOfflinePrompt() {
+      try {
+        if (localStorage.getItem(KEY_OFFLINE_DONE) === '1') return;
+        if (countCachedSurahs() >= 114) {
+          localStorage.setItem(KEY_OFFLINE_DONE, '1');
+          return;
+        }
+        if (localStorage.getItem(KEY_OFFLINE_PROMPT) === '1') return;
+        localStorage.setItem(KEY_OFFLINE_PROMPT, '1');
+        setTimeout(() => {
+          document.getElementById('offlinePromptModal').classList.add('open');
+        }, 450);
+      } catch {}
+    }
+
+    document.getElementById('btnDownloadAllOffline').onclick = downloadAllSurahsOffline;
+    document.getElementById('btnLaterOffline').onclick = () => {
+      if (isDownloadingAll) return;
+      document.getElementById('offlinePromptModal').classList.remove('open');
+    };
+
     applySettings();
     syncHeaderPadding();
     renderSurahGrid();
     renderResumeCard();
     try { history.replaceState({ view: 'frontpage', guard: true }, ''); history.pushState({ view: 'frontpage' }, ''); } catch {}
+    maybeShowOfflinePrompt();
   </script>
 </body>
 </html>
