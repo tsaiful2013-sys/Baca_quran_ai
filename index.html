@@ -516,11 +516,12 @@
             <div class="ayah-meta"><span class="ayah-num">${a.num}</span><span>${isLast ? 'Terakhir dibaca' : ''}</span></div>
             <div class="arabic">${a.ar}</div>
             <div class="translation">${a.tr}</div>
-            <div class="ayah-actions">
-              <button onclick="playQariAyah(${idx})">Qari Arab</button>
-              <button class="gold" onclick="speakAyah(${idx})">Baca Terjemah AI</button>
-              <button onclick="setLastRead(${currentSurah}, ${a.num})">Tandai Terakhir</button>
+            <<div class="ayah-actions">
+                <button class="gold" onclick="speakAyah(${idx})">Baca Terjemah AI</button>
+                <button onclick="playQariAyah(${idx})">Qari Arab</button>
+                <button onclick="setLastRead(${currentSurah}, ${a.num})">Tandai Terakhir</button>
             </div>
+
           </article>`;
       }).join('');
     }
