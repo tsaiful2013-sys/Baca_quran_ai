@@ -547,7 +547,7 @@
 
     const KEY_LAST = 'mushaf_last_read_v1';
     const KEY_PLAY_POS = 'mushaf_play_pos_v1';
-    const KEY_SETTINGS = 'mushaf_settings_v19';
+    const KEY_SETTINGS = 'mushaf_settings_v20';
     const DEFAULT_SETTINGS = {
       theme: 'dark',
       font: "'KFGQPCV30', 'UthmanicVer18', 'Noto Naskh Arabic', serif",
@@ -680,28 +680,42 @@
 
 
     let activePlayAyah = null;
+    let lockedByScreenOff = false;
     function getPlayPos() {
-      try { return JSON.parse(localStorage.getItem(KEY_PLAY_POS) || 'null'); } catch { return null; }
+      try {
+        const raw = localStorage.getItem(KEY_PLAY_POS) || sessionStorage.getItem(KEY_PLAY_POS);
+        if (raw) return JSON.parse(raw);
+      } catch {}
+      try {
+        const m = (window.name || '').match(/MUSHAF_PLAY_POS=(\{.*?\})/);
+        if (m) return JSON.parse(m[1]);
+      } catch {}
+      return null;
     }
     function savePlayPos(surah, ayah, mode) {
       if (!surah || !ayah) return;
       const s = SURAHS.find(x => x[0] === surah);
-      localStorage.setItem(KEY_PLAY_POS, JSON.stringify({
+      const payload = JSON.stringify({
         surah,
         name: s ? s[1] : '',
-        ayah,
+        ayah: Number(ayah),
         mode: mode || activeMode,
         ts: Date.now()
-      }));
+      });
+      try { localStorage.setItem(KEY_PLAY_POS, payload); } catch {}
+      try { sessionStorage.setItem(KEY_PLAY_POS, payload); } catch {}
+      try {
+        const base = (window.name || '').replace(/MUSHAF_PLAY_POS=\{.*?\}/, '').trim();
+        window.name = (base ? base + ' ' : '') + 'MUSHAF_PLAY_POS=' + payload;
+      } catch {}
     }
     function getResumePlayIndex() {
       const pos = getPlayPos();
-      if (!pos || pos.surah !== currentSurah || !currentAyahs.length) return null;
-      const idx = currentAyahs.findIndex(a => a.num === pos.ayah);
+      if (!pos || Number(pos.surah) !== Number(currentSurah) || !currentAyahs.length) return null;
+      const targetAyah = Number(pos.ayah);
+      const idx = currentAyahs.findIndex(a => Number(a.num) === targetAyah);
       if (idx < 0) return null;
-      // If it was already the very last ayah of the surah, don't trap user at the end
-      if (idx >= currentAyahs.length - 1) return null;
-      return idx;
+      return Math.min(idx, currentAyahs.length - 1);
     }
 
     function getLastRead() {
@@ -822,6 +836,11 @@
       try {
         currentAyahs = await fetchSurah(num);
         renderAyahs();
+        const savedPos = getPlayPos();
+        if (savedPos && Number(savedPos.surah) === Number(num)) {
+          activePlayAyah = Number(savedPos.ayah);
+          document.getElementById('voiceMode').textContent = `Posisi audio: Ayat ${savedPos.ayah}`;
+        }
         if (targetAyah) {
           const el = document.querySelector(`.ayah-card[data-ayah="${targetAyah}"]`);
           if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -927,11 +946,28 @@
 
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'hidden') {
-        if (currentView === 'reader' && activePlayAyah) {
-          savePlayPos(currentSurah, activePlayAyah, activeMode);
+        if (currentView === 'reader' && (activePlayAyah || isPlaying)) {
+          const ayahToSave = activePlayAyah || (currentAyahs[getVisibleStartIndex()]?.num) || 1;
+          savePlayPos(currentSurah, ayahToSave, activeMode);
+          if (isPlaying) {
+            lockedByScreenOff = true;
+            isPaused = true;
+            playbackSession += 1;
+            try { qariEl.pause(); } catch {}
+            try { audioEl.pause(); } catch {}
+            if (hasSpeech) { try { window.speechSynthesis.cancel(); } catch {} }
+            updatePlayPauseBtn();
+          }
         }
-      } else if (document.visibilityState === 'visible' && sleepTimerId) {
-        requestWakeLock();
+      } else if (document.visibilityState === 'visible') {
+        if (sleepTimerId) requestWakeLock();
+        if (currentView === 'reader' && lockedByScreenOff) {
+          const pos = getPlayPos();
+          if (pos && Number(pos.surah) === Number(currentSurah)) {
+            highlightPlaying(pos.ayah);
+            document.getElementById('voiceMode').textContent = `Tersimpan di ayat ${pos.ayah} · Tekan Play`;
+          }
+        }
       }
     });
     window.addEventListener('pagehide', () => {
@@ -992,6 +1028,14 @@
     }
 
     function togglePlayPause() {
+      if (lockedByScreenOff) {
+        lockedByScreenOff = false;
+        const resumeIdx = getResumePlayIndex();
+        isPlaying = false;
+        isPaused = false;
+        playByMode(resumeIdx !== null ? resumeIdx : getVisibleStartIndex());
+        return;
+      }
       if (!isPlaying) {
         const resumeIdx = getResumePlayIndex();
         playByMode(resumeIdx !== null ? resumeIdx : getVisibleStartIndex());

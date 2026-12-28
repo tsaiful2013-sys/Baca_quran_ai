@@ -1,7 +1,7 @@
-# Baca_quran_ai (Paket Update v2.9)
+# Baca_quran_ai (Paket Update v2.10)
 
 Perubahan:
-- Menambah memori terpisah posisi akhir pemutar Qari/TTS (mushaf_play_pos_v1), terpisah dari penanda manual Tandai (mushaf_last_read_v1).
-- Menyimpan otomatis posisi ayat aktif saat visibilitychange (hidden) dan pagehide.
-- Saat menekan Play lagi setelah layar mati/terputus, melanjutkan dari posisi pemutar terakhir di surah yang sama (bukan melompat ke akhir).
-- sw.js dinaikkan ke mushaf-ai-v2.9 dan settings ke mushaf_settings_v19.
+- Penyimpanan posisi pemutar diperkuat dengan 3 lapis (localStorage + sessionStorage + window.name) agar tidak hilang saat layar mati di PWA/WebView.
+- Saat layar mati (visibilitychange hidden), pemutar mengunci sesi (lockedByScreenOff), menghentikan antrean lama agar tidak menyapu ke akhir surah, dan menyimpan ayat aktif.
+- Saat layar hidup kembali dan Play ditekan, melanjutkan tepat dari ayat tersimpan di surah yang sama.
+- sw.js dinaikkan ke mushaf-ai-v2.10 dan settings ke mushaf_settings_v20.
