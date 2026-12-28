@@ -427,6 +427,24 @@
     .setting-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--muted); min-width: 0; }
     .setting-head span { min-width: 0; }
     .hint { font-size: 12px; color: var(--muted); }
+    .timer-dd-btn {
+      padding: 4px 8px; font-size: 11px; border-radius: 999px;
+      background: var(--card-2); color: var(--gold); border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .timer-dd-menu {
+      position: absolute; right: 0; bottom: calc(100% + 6px);
+      width: 126px; background: var(--card); border: 1px solid var(--gold);
+      border-radius: 12px; padding: 4px; display: grid; gap: 2px;
+      box-shadow: 0 10px 24px rgba(0,0,0,0.45); z-index: 60;
+    }
+    .timer-dd-menu button {
+      width: 100%; text-align: left; background: transparent; border: 0;
+      border-radius: 8px; padding: 6px 8px; font-size: 11.5px; color: var(--text);
+    }
+    .timer-dd-menu button.active-opt {
+      background: var(--gold-soft); color: var(--gold); font-weight: 700;
+    }
   </style>
 </head>
 <body data-theme="dark">
@@ -451,7 +469,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.19</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.21</div>
       </div>
 
       <div class="resume-card" id="resumeCard" style="margin-bottom:0;">
@@ -483,14 +501,25 @@
       <div class="dock-controls">
         <button id="btnPlayPause" class="gold" title="Play / Pause">Play</button>
         <button id="btnStopOnly" title="Stop bacaan">Stop</button>
-        <select id="optTimer">
-          <option value="0">Timer: Off</option>
-          <option value="10">10 mnt</option>
-          <option value="20">20 mnt</option>
-          <option value="30">30 mnt</option>
-          <option value="45">45 mnt</option>
-          <option value="60">60 mnt</option>
-        </select>
+        <div class="timer-dd-wrap" style="position:relative;">
+          <button type="button" id="btnTimerMenu" class="timer-dd-btn">Timer: 20m ▾</button>
+          <div id="timerMenu" class="timer-dd-menu hidden" role="menu">
+            <button type="button" data-mins="0">Timer: Off</button>
+            <button type="button" data-mins="10">10 mnt</button>
+            <button type="button" data-mins="20">20 mnt</button>
+            <button type="button" data-mins="30">30 mnt</button>
+            <button type="button" data-mins="45">45 mnt</button>
+            <button type="button" data-mins="60">60 mnt</button>
+          </div>
+          <select id="optTimer" class="hidden" aria-hidden="true">
+            <option value="0">Timer: Off</option>
+            <option value="10">10 mnt</option>
+            <option value="20" selected>20 mnt</option>
+            <option value="30">30 mnt</option>
+            <option value="45">45 mnt</option>
+            <option value="60">60 mnt</option>
+          </select>
+        </div>
         <span class="hint" id="timerBadge" style="color:var(--gold);font-weight:700;font-size:11px;font-variant-numeric:tabular-nums;display:inline-block;width:36px;text-align:right;white-space:nowrap;"></span>
         
       </div>
@@ -602,6 +631,10 @@
           <option value="Abu_Bakr_Ash-Shaatree_128kbps">Abu Bakr Ash-Shatri</option>
           <option value="Hudhaify_128kbps">Ali Al-Hudhaify</option>
           <option value="Minshawy_Murattal_128kbps">Mohamed Siddiq El-Minshawi</option>
+          <option value="Maher_AlMuaiqly_128kbps">Maher Al-Muaiqly</option>
+          <option value="Ghamadi_40kbps">Sa'ad Al-Ghamdi</option>
+          <option value="Hani_Rifai_192kbps">Hani Ar-Rifai</option>
+          <option value="Yasser_Ad-Dussary_128kbps">Yasser Ad-Dosari</option>
         </select>
       </div>
       <div class="setting-row">
@@ -677,14 +710,14 @@
 
     const KEY_LAST = 'mushaf_last_read_v1';
     const KEY_PLAY_POS = 'mushaf_play_pos_v1';
-    const KEY_SETTINGS = 'mushaf_settings_v28';
+    const KEY_SETTINGS = 'mushaf_settings_v29';
     const DEFAULT_SETTINGS = {
       theme: 'dark',
       font: "'KFGQPCV30', 'UthmanicVer18', 'Noto Naskh Arabic', serif",
       ar: 30, tr: 15, qari: 'Alafasy_128kbps',
       qariVol: 1.0, transVol: 1.0,
       reverbPreset: 'room', reverbMix: 0.25, wordByWord: 'off', wbwSize: 12,
-      voiceURI: 'auto', rate: 1.0, pitch: 1.0, sleepTimerMinutes: 0
+      voiceURI: 'auto', rate: 1.0, pitch: 1.0, sleepTimerMinutes: 20
     };
     const cacheKey = (n) => `mushaf_surah_v2_${n}`;
 
@@ -794,10 +827,13 @@
       const metaTheme = document.querySelector('meta[name="theme-color"]');
       if (metaTheme) metaTheme.content = getComputedStyle(document.body).getPropertyValue('--bg').trim();
       const optTimerEl = document.getElementById('optTimer');
-      if (optTimerEl) {
-        const savedMins = Number(settings.sleepTimerMinutes || 0);
-        optTimerEl.value = String(savedMins);
-      }
+      const savedMins = Number(settings.sleepTimerMinutes ?? 20);
+      if (optTimerEl) optTimerEl.value = String(savedMins);
+      const btnTimerMenu = document.getElementById('btnTimerMenu');
+      if (btnTimerMenu) btnTimerMenu.textContent = savedMins > 0 ? `Timer: ${savedMins}m ▾` : 'Timer: Off ▾';
+      document.querySelectorAll('#timerMenu button[data-mins]').forEach(b => {
+        b.classList.toggle('active-opt', Number(b.dataset.mins) === savedMins);
+      });
       localStorage.setItem(KEY_SETTINGS, JSON.stringify(settings));
     }
 
@@ -949,6 +985,8 @@
       const info = SURAHS.find(x => x[0] === num) || [num, 'Surah', 0, ''];
       document.getElementById('headerTitle').textContent = `${info[0]}. ${info[1]}`;
       document.getElementById('surahTitle').textContent = `${info[0]}. ${info[1]} · ${info[3]}`;
+      const bisEl = document.querySelector('#surahHead .bismillah');
+      if (bisEl) bisEl.classList.toggle('hidden', num === 9);
       document.getElementById('surahMeta').textContent = `${info[2]} Ayat · Geser kanan = berikut · Geser kiri = sebelum`;
       const listEl = document.getElementById('ayahList');
       listEl.innerHTML = `<div class="status-box">Memuat ayat surah ${info[1]}...</div>`;
@@ -1306,7 +1344,11 @@
         'Abdurrahmaan_As-Sudais_192kbps': 'ar.abdurrahmaansudais',
         'Abu_Bakr_Ash-Shaatree_128kbps': 'ar.shatri',
         'Hudhaify_128kbps': 'ar.hudhaify',
-        'Minshawy_Murattal_128kbps': 'ar.minshawi'
+        'Minshawy_Murattal_128kbps': 'ar.minshawi',
+        'Maher_AlMuaiqly_128kbps': 'ar.mahermuaiqly',
+        'Ghamadi_40kbps': 'ar.ghamadi',
+        'Hani_Rifai_192kbps': 'ar.hanirifai',
+        'Yasser_Ad-Dussary_128kbps': 'ar.yasserdossari'
       };
       const urls = [
         `https://everyayah.com/data/${qariKey}/${sss}${aaa}.mp3`
@@ -1610,6 +1652,26 @@
 
     document.getElementById('optTimer').onchange = (e) => setSleepTimer(e.target.value);
 
+    const btnTimerMenuEl = document.getElementById('btnTimerMenu');
+    const timerMenuEl = document.getElementById('timerMenu');
+    if (btnTimerMenuEl && timerMenuEl) {
+      btnTimerMenuEl.onclick = (e) => {
+        e.stopPropagation();
+        timerMenuEl.classList.toggle('hidden');
+      };
+      timerMenuEl.querySelectorAll('button[data-mins]').forEach(btn => {
+        btn.onclick = (e) => {
+          e.stopPropagation();
+          const mins = Number(btn.dataset.mins) || 0;
+          setSleepTimer(mins);
+          applySettings();
+          timerMenuEl.classList.add('hidden');
+        };
+      });
+      document.addEventListener('click', () => timerMenuEl.classList.add('hidden'));
+    }
+
+
     document.getElementById('btnJump').onclick = () => {
       const sel = document.getElementById('jumpSurah');
       sel.innerHTML = SURAHS.map(([num, name, count]) => `<option value="${num}">${num}. ${name} (${count} ayat)</option>`).join('');
@@ -1652,9 +1714,28 @@
       return c;
     }
 
+    function stripLeadingBismillah(surahNum, ayahNum, text) {
+      if (!text || surahNum === 1 || ayahNum !== 1 || surahNum === 9) return text;
+      const cleaned = cleanQuranArabic(text);
+      // Match Bismillah at start with optional diacritics/tatweel
+      const pat = /^بِ?سْمِ\s+اللَّ?هِ\s+ٱ?لرَّ?حْمَٰ?نِ\s+ٱ?لرَّ?حِيمِ\s*/u;
+      if (pat.test(cleaned)) return cleaned.replace(pat, '').trim();
+      // Fallback: if starts with بسملة and has at least 4 words, drop first 4 words
+      const parts = cleaned.split(/\s+/);
+      if (parts.length > 4 && /سم/.test(parts[0]) && /الله/.test(parts[1])) {
+        return parts.slice(4).join(' ').trim();
+      }
+      return cleaned;
+    }
+
     async function fetchAndStoreSurah(num) {
       const cached = localStorage.getItem(cacheKey(num));
-      if (cached) return JSON.parse(cached);
+      if (cached) {
+        const parsed = JSON.parse(cached);
+        if (Array.isArray(parsed) && parsed.length) {
+          return parsed.map(a => ({ ...a, ar: stripLeadingBismillah(num, a.num, a.ar) }));
+        }
+      }
       let ayahs = null;
       const r = await fetch(`https://api.alquran.cloud/v1/surah/${num}/editions/quran-uthmani,id.indonesian`);
       if (r.ok) {
@@ -1665,7 +1746,7 @@
           ayahs = arList.map((a, i) => ({
             num: a.numberInSurah,
             globalNum: a.number,
-            ar: cleanQuranArabic(a.text),
+            ar: stripLeadingBismillah(num, a.numberInSurah, a.text),
             tr: trList[i]?.text || ''
           }));
         }
@@ -1677,7 +1758,7 @@
         ayahs = (j1.data?.ayat || []).map(a => ({
           num: a.nomorAyat,
           globalNum: null,
-          ar: cleanQuranArabic(a.teksArab),
+          ar: stripLeadingBismillah(num, a.nomorAyat, a.teksArab),
           tr: a.teksIndonesia
         }));
       }

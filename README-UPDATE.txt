@@ -1,7 +1,8 @@
-# Baca_quran_ai (Paket Update v2.19)
+# Baca_quran_ai (Paket Update v2.21)
 
 Perubahan:
-- Menambahkan popup penawaran unduh seluruh 114 surah + terjemahan saat pertama kali membuka aplikasi (dengan progress bar & opsi lanjutkan jika sinyal terputus).
-- Auto-save otomatis saat surah dibuka + prefetch otomatis 1-2 surah sebelum & sesudahnya.
-- Menghapus tombol 'Simpan' manual di header karena penyimpanan berjalan otomatis.
-- Label versi naik ke Versi v2.19, sw.js ke mushaf-ai-v2.19, dan settings ke mushaf_settings_v28.
+- Menghapus awalan Bismillah dari teks ayat 1 (kecuali Al-Fatihah & At-Taubah), sementara audio Bismillah tetap diputar otomatis.
+- Mengubah timer default saat pertama dibuka menjadi 20 menit.
+- Menambah 4 Qari (Maher Al-Muaiqly, Sa'ad Al-Ghamdi, Hani Ar-Rifai, Yasser Ad-Dosari).
+- Mengganti dropdown timer menjadi menu pop-over ringkas & estetik (tidak memenuhi layar).
+- Label versi naik ke Versi v2.21, sw.js ke mushaf-ai-v2.21, dan settings ke mushaf_settings_v29.
