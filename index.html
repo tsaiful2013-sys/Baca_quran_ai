@@ -149,7 +149,18 @@
     body:not([data-theme="light"]):not([data-theme="sepia"]) button.gold { color: #14120d; }
 
     /* Frontpage Mushaf - 1 kolom, baris rapat */
-    .frontpage { max-width: 780px; margin: 0 auto; padding: 12px 12px 24px; }
+    .frontpage { max-width: 780px; margin: 0 auto; padding: 0 12px 24px; }
+    .frontpage-sticky-top {
+      position: sticky;
+      top: 48px;
+      z-index: 30;
+      background: var(--bg);
+      padding-top: 12px;
+      padding-bottom: 8px;
+      margin: 0 -12px 6px;
+      padding-left: 12px;
+      padding-right: 12px;
+    }
     .hero-ornament {
       position: relative;
       text-align: center;
@@ -379,18 +390,20 @@
 
   <!-- FRONTPAGE -->
   <section class="frontpage" id="frontpageView">
-    <div class="hero-ornament">
-      <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
-      <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-      <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.12</div>
-    </div>
-
-    <div class="resume-card" id="resumeCard">
-      <div>
-        <div class="resume-label">Posisi Bacaan Terakhir</div>
-        <div class="resume-main" id="resumeCardText">Belum ada bacaan tersimpan</div>
+    <div class="frontpage-sticky-top" id="frontpageStickyTop">
+      <div class="hero-ornament">
+        <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+        <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.13</div>
       </div>
-      <button class="gold" type="button">Buka</button>
+
+      <div class="resume-card" id="resumeCard" style="margin-bottom:0;">
+        <div>
+          <div class="resume-label">Posisi Bacaan Terakhir</div>
+          <div class="resume-main" id="resumeCardText">Belum ada bacaan tersimpan</div>
+        </div>
+        <button class="gold" type="button">Buka</button>
+      </div>
     </div>
 
     <input type="search" class="search-box" id="searchSurah" placeholder="Cari nomor atau nama surah (misal: 36 atau Yasin)..." />
@@ -572,7 +585,7 @@
 
     const KEY_LAST = 'mushaf_last_read_v1';
     const KEY_PLAY_POS = 'mushaf_play_pos_v1';
-    const KEY_SETTINGS = 'mushaf_settings_v22';
+    const KEY_SETTINGS = 'mushaf_settings_v23';
     const DEFAULT_SETTINGS = {
       theme: 'dark',
       font: "'KFGQPCV30', 'UthmanicVer18', 'Noto Naskh Arabic', serif",
@@ -1417,7 +1430,11 @@
 
     function syncHeaderPadding() {
       const h = document.querySelector('header');
-      if (h) document.body.style.paddingTop = (h.offsetHeight + 4) + 'px';
+      if (h) {
+        document.body.style.paddingTop = (h.offsetHeight + 4) + 'px';
+        const fpSticky = document.getElementById('frontpageStickyTop');
+        if (fpSticky) fpSticky.style.top = h.offsetHeight + 'px';
+      }
     }
     window.addEventListener('resize', syncHeaderPadding);
 
