@@ -75,12 +75,18 @@
       --border: rgba(138, 90, 18, 0.25);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body {
+    html, body {
       margin: 0;
+      padding: 0;
+      width: 100%;
+      max-width: 100vw;
+      overflow-x: hidden;
+    }
+    body {
       background: var(--bg);
       color: var(--text);
       font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
-      padding-bottom: 108px;
+      padding-bottom: 122px;
       transition: background 0.2s, color 0.2s;
     }
     .hidden { display: none !important; }
@@ -95,21 +101,38 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: 10px 12px;
+      gap: 4px;
+      padding: 8px 8px;
+      max-width: 100%;
     }
-    .title { font-weight: 700; font-size: 17px; color: var(--gold); white-space: nowrap; }
-    .actions { display: flex; gap: 6px; align-items: center; }
+    .topbar-left {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+      flex: 1;
+    }
+    .title {
+      font-weight: 700;
+      font-size: 15px;
+      color: var(--gold);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+    }
+    .actions { display: flex; gap: 4px; align-items: center; flex: 0 0 auto; }
     button {
       background: var(--card-2);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 7px 10px;
-      font-size: 13px;
+      padding: 6px 8px;
+      font-size: 12px;
       font-weight: 600;
       cursor: pointer;
     }
+    .topbar button { padding: 5px 7px; font-size: 11px; white-space: nowrap; }
     button.gold { background: var(--gold); color: #fff; border-color: var(--gold); }
     body:not([data-theme="light"]):not([data-theme="sepia"]) button.gold { color: #14120d; }
 
@@ -250,33 +273,63 @@
 
     .dock {
       position: fixed; left: 0; right: 0; bottom: 0;
+      width: 100%; max-width: 100vw;
       background: var(--bg); border-top: 1px solid var(--border);
-      padding: 8px 10px; display: grid; gap: 6px; z-index: 30;
+      padding: 6px 8px; display: grid; gap: 5px; z-index: 30;
     }
-    .dock-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .dock-btns { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
-    .dock-btns::-webkit-scrollbar { display: none; }
-    .dock-btns button { flex: 0 0 auto; font-size: 12px; padding: 6px 9px; }
+    .dock-top {
+      display: flex; justify-content: space-between; align-items: center;
+      gap: 4px; width: 100%; min-width: 0;
+    }
+    .dock-status {
+      font-size: 11px; color: var(--muted);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+      min-width: 0; flex: 1;
+    }
+    .dock-controls {
+      display: flex; align-items: center; gap: 4px; flex: 0 0 auto;
+    }
+    .dock-controls button {
+      padding: 4px 7px; font-size: 11px; border-radius: 8px; white-space: nowrap;
+    }
+    .dock-controls select {
+      width: auto; padding: 4px 5px; font-size: 11px; border-radius: 8px;
+    }
+    .dock-btns {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 4px;
+      width: 100%;
+    }
+    .dock-btns button {
+      font-size: 10.5px;
+      padding: 6px 3px;
+      line-height: 1.15;
+      white-space: normal;
+      text-align: center;
+      min-width: 0;
+    }
 
     .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.72); display: none; align-items: flex-end; z-index: 50; }
     .modal.open { display: flex; }
     .modal-panel {
-      width: 100%; max-height: 88vh; overflow-y: auto;
+      width: 100%; max-width: 100vw; max-height: 88vh; overflow-y: auto; overflow-x: hidden;
       background: var(--card); border-top-left-radius: 18px; border-top-right-radius: 18px;
-      border: 1px solid var(--border); padding: 16px; display: grid; gap: 12px;
+      border: 1px solid var(--border); padding: 12px; display: grid; gap: 9px;
     }
-    .section-label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gold); font-weight: 700; margin-top: 4px; }
-    select, input[type="number"] { width: 100%; padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 14px; }
-    input[type="range"] { width: 100%; accent-color: var(--gold); }
-    .setting-row { display: grid; gap: 6px; font-size: 13px; }
-    .setting-head { display: flex; justify-content: space-between; color: var(--muted); }
+    .section-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gold); font-weight: 700; margin-top: 2px; }
+    select, input[type="number"] { width: 100%; max-width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 13px; }
+    input[type="range"] { width: 100%; max-width: 100%; accent-color: var(--gold); }
+    .setting-row { display: grid; gap: 4px; font-size: 12px; min-width: 0; }
+    .setting-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--muted); min-width: 0; }
+    .setting-head span { min-width: 0; }
     .hint { font-size: 12px; color: var(--muted); }
   </style>
 </head>
 <body data-theme="dark">
   <header>
     <div class="topbar">
-      <div style="display:flex;align-items:center;gap:8px;">
+      <div class="topbar-left">
         <button id="btnBackHome" class="hidden">← Depan</button>
         <div class="title" id="headerTitle">Mushaf AI</div>
       </div>
@@ -320,9 +373,11 @@
 
   <div class="dock hidden" id="readerDock">
     <div class="dock-top">
-      <span class="hint" id="voiceMode">Audio: Siap</span>
-      <div style="display:flex;gap:6px;align-items:center;">
-        <select id="optTimer" style="width:auto;padding:4px 8px;font-size:12px;border-radius:8px;">
+      <span class="dock-status" id="voiceMode">Audio: Siap</span>
+      <div class="dock-controls">
+        <button id="btnPlayPause" class="gold" title="Play / Pause">Play</button>
+        <button id="btnStopOnly" title="Stop bacaan">Stop</button>
+        <select id="optTimer">
           <option value="0">Timer: Off</option>
           <option value="10">10 mnt</option>
           <option value="20">20 mnt</option>
@@ -330,15 +385,15 @@
           <option value="45">45 mnt</option>
           <option value="60">60 mnt</option>
         </select>
-        <span class="hint" id="timerBadge" style="color:var(--gold);font-weight:700;"></span>
-        <button id="btnStopAudio" style="padding:5px 10px;font-size:12px;">Timer Off</button>
+        <span class="hint" id="timerBadge" style="color:var(--gold);font-weight:700;font-size:11px;"></span>
+        <button id="btnStopAudio">Timer Off</button>
       </div>
     </div>
     <div class="dock-btns">
-      <button class="mode-btn gold" id="btnQariCont" data-mode="qariCont">Qari Kontinyu</button>
-      <button class="mode-btn" id="btnBothOne" data-mode="bothOne">Qari + Terjemah (1 Ayat)</button>
-      <button class="mode-btn" id="btnBothCont" data-mode="bothCont">Qari + Terjemah (Kontinyu)</button>
-      <button class="mode-btn" id="btnTransCont" data-mode="transCont">Terjemah Kontinyu</button>
+      <button class="mode-btn gold" id="btnQariCont" data-mode="qariCont">Qari<br>Kontinyu</button>
+      <button class="mode-btn" id="btnBothOne" data-mode="bothOne">Qari+Terj.<br>(1 Ayat)</button>
+      <button class="mode-btn" id="btnBothCont" data-mode="bothCont">Qari+Terj.<br>(Kontinyu)</button>
+      <button class="mode-btn" id="btnTransCont" data-mode="transCont">Terjemah<br>Kontinyu</button>
     </div>
   </div>
 
@@ -476,7 +531,7 @@
     ];
 
     const KEY_LAST = 'mushaf_last_read_v1';
-    const KEY_SETTINGS = 'mushaf_settings_v10';
+    const KEY_SETTINGS = 'mushaf_settings_v11';
     const DEFAULT_SETTINGS = {
       theme: 'dark',
       font: "'KFGQPCV30', 'UthmanicVer18', 'Noto Naskh Arabic', serif",
@@ -493,6 +548,8 @@
     let playbackSeq = [];
     let seqIndex = 0;
     let isPlaying = false;
+    let isPaused = false;
+    let currentStepType = null;
     let availableVoices = [];
     let sleepTimerId = null;
     let sleepTickId = null;
@@ -726,21 +783,42 @@
       });
     }
 
+    function needBismillah(startIdx) {
+      return startIdx === 0 && currentSurah !== 1 && currentSurah !== 9;
+    }
+
+    function getVisibleStartIndex() {
+      const cards = [...document.querySelectorAll('.ayah-card')];
+      if (!cards.length) return 0;
+      const headerEl = document.querySelector('header');
+      const topBoundary = headerEl ? headerEl.getBoundingClientRect().bottom : 80;
+      for (let i = 0; i < cards.length; i++) {
+        const rect = cards[i].getBoundingClientRect();
+        if (rect.bottom > topBoundary + 24) {
+          return i;
+        }
+      }
+      return 0;
+    }
+
     function playByMode(startIdx) {
       if (startIdx < 0 || startIdx >= currentAyahs.length) return;
+      const seq = [];
       if (activeMode === 'qariCont') {
-        startSequence(currentAyahs.slice(startIdx).map((_, i) => ({ type: 'qari', idx: startIdx + i })));
+        if (needBismillah(startIdx)) seq.push({ type: 'bismillah' });
+        currentAyahs.slice(startIdx).forEach((_, i) => seq.push({ type: 'qari', idx: startIdx + i }));
       } else if (activeMode === 'bothOne') {
-        startSequence([{ type: 'qari', idx: startIdx }, { type: 'trans', idx: startIdx }]);
+        if (needBismillah(startIdx)) seq.push({ type: 'bismillah' });
+        seq.push({ type: 'qari', idx: startIdx }, { type: 'trans', idx: startIdx });
       } else if (activeMode === 'bothCont') {
-        const seq = [];
+        if (needBismillah(startIdx)) seq.push({ type: 'bismillah' });
         for (let i = startIdx; i < currentAyahs.length; i++) {
           seq.push({ type: 'qari', idx: i }, { type: 'trans', idx: i });
         }
-        startSequence(seq);
       } else if (activeMode === 'transCont') {
-        startSequence(currentAyahs.slice(startIdx).map((_, i) => ({ type: 'trans', idx: startIdx + i })));
+        currentAyahs.slice(startIdx).forEach((_, i) => seq.push({ type: 'trans', idx: startIdx + i }));
       }
+      startSequence(seq);
     }
 
     function renderAyahs() {
@@ -820,13 +898,50 @@
       }, mins * 60 * 1000);
     }
 
+    function updatePlayPauseBtn() {
+      const btn = document.getElementById('btnPlayPause');
+      if (!btn) return;
+      if (isPlaying && !isPaused) btn.textContent = 'Pause';
+      else btn.textContent = 'Play';
+    }
+
     function stopAudio() {
-      isPlaying = false; playbackSeq = []; seqIndex = 0;
+      isPlaying = false; isPaused = false; currentStepType = null;
+      playbackSeq = []; seqIndex = 0;
       qariEl.pause();
       audioEl.pause(); audioEl.removeAttribute('src');
       if (hasSpeech) { try { window.speechSynthesis.cancel(); } catch {} }
       document.querySelectorAll('.ayah-card').forEach(el => el.classList.remove('playing'));
       document.getElementById('voiceMode').textContent = 'Audio: Siap';
+      updatePlayPauseBtn();
+    }
+
+    function togglePlayPause() {
+      if (!isPlaying) {
+        playByMode(getVisibleStartIndex());
+        return;
+      }
+      if (!isPaused) {
+        isPaused = true;
+        if (currentStepType === 'qari' || currentStepType === 'bismillah') {
+          qariEl.pause();
+        } else {
+          if (audioEl.src && !audioEl.paused) audioEl.pause();
+          if (hasSpeech) { try { window.speechSynthesis.pause(); } catch {} }
+        }
+        document.getElementById('voiceMode').textContent = 'Dijeda (Pause)';
+      } else {
+        isPaused = false;
+        if (currentStepType === 'qari' || currentStepType === 'bismillah') {
+          qariEl.play().catch(() => {});
+          document.getElementById('voiceMode').textContent = 'Melanjutkan Qari...';
+        } else {
+          if (audioEl.src && audioEl.paused) audioEl.play().catch(() => {});
+          else if (hasSpeech) { try { window.speechSynthesis.resume(); } catch {} }
+          document.getElementById('voiceMode').textContent = 'Melanjutkan Terjemah...';
+        }
+      }
+      updatePlayPauseBtn();
     }
 
     function pad3(n) { return String(n).padStart(3, '0'); }
@@ -943,16 +1058,57 @@
       audioEl.play().catch(() => { if (onDone) onDone(); });
     }
 
+    function playBismillahOnce(onDone) {
+      const qariKey = settings.qari || 'Alafasy_128kbps';
+      const urls = getQariUrls(1, 1, 1, qariKey);
+      let attempt = 0;
+      let finished = false;
+      const done = () => {
+        if (finished) return;
+        finished = true;
+        if (onDone) onDone();
+      };
+      document.getElementById('voiceMode').textContent = 'Bismillah...';
+      const tryNext = () => {
+        if (!isPlaying || finished) return;
+        if (attempt >= urls.length) return done();
+        const url = urls[attempt++];
+        qariEl.volume = Number(settings.qariVol ?? 1);
+        qariEl.oncanplay = () => {
+          document.getElementById('voiceMode').textContent = 'Bismillah';
+        };
+        qariEl.onended = () => done();
+        qariEl.onerror = () => {
+          if (attempt < urls.length) tryNext();
+          else done();
+        };
+        qariEl.src = url;
+        const p = qariEl.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch(() => {
+            if (attempt < urls.length) tryNext();
+            else done();
+          });
+        }
+      };
+      tryNext();
+    }
+
     function startSequence(steps) {
       stopAudio();
       if (!steps.length) return;
       isPlaying = true;
+      isPaused = false;
       playbackSeq = steps;
       seqIndex = 0;
+      updatePlayPauseBtn();
       const run = () => {
         if (!isPlaying || seqIndex >= playbackSeq.length) { stopAudio(); return; }
         const step = playbackSeq[seqIndex++];
-        if (step.type === 'qari') {
+        currentStepType = step.type;
+        if (step.type === 'bismillah') {
+          playBismillahOnce(run);
+        } else if (step.type === 'qari') {
           playQariOnce(step.idx, run);
         } else {
           const a = currentAyahs[step.idx];
@@ -978,20 +1134,22 @@
 
     document.getElementById('btnQariCont').onclick = () => {
       setActiveMode('qariCont');
-      playByMode(getStartIndex());
+      playByMode(getVisibleStartIndex());
     };
     document.getElementById('btnBothOne').onclick = () => {
       setActiveMode('bothOne');
-      playByMode(getStartIndex());
+      playByMode(getVisibleStartIndex());
     };
     document.getElementById('btnBothCont').onclick = () => {
       setActiveMode('bothCont');
-      playByMode(getStartIndex());
+      playByMode(getVisibleStartIndex());
     };
     document.getElementById('btnTransCont').onclick = () => {
       setActiveMode('transCont');
-      playByMode(getStartIndex());
+      playByMode(getVisibleStartIndex());
     };
+    document.getElementById('btnPlayPause').onclick = togglePlayPause;
+    document.getElementById('btnStopOnly').onclick = stopAudio;
 
     // Swipe di halaman bacaan: kanan = berikut, kiri = sebelum
     let touchX = 0, touchY = 0;
