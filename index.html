@@ -319,7 +319,18 @@
   <div class="dock hidden" id="readerDock">
     <div class="dock-top">
       <span class="hint" id="voiceMode">Audio: Siap</span>
-      <button id="btnStopAudio" style="padding:5px 10px;font-size:12px;">Stop</button>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <select id="optTimer" style="width:auto;padding:4px 8px;font-size:12px;border-radius:8px;">
+          <option value="0">Timer: Off</option>
+          <option value="10">10 mnt</option>
+          <option value="20">20 mnt</option>
+          <option value="30">30 mnt</option>
+          <option value="45">45 mnt</option>
+          <option value="60">60 mnt</option>
+        </select>
+        <span class="hint" id="timerBadge" style="color:var(--gold);font-weight:700;"></span>
+        <button id="btnStopAudio" style="padding:5px 10px;font-size:12px;">Stop</button>
+      </div>
     </div>
     <div class="dock-btns">
       <button class="gold" id="btnQariCont">Qari Kontinyu</button>
@@ -463,7 +474,7 @@
     ];
 
     const KEY_LAST = 'mushaf_last_read_v1';
-    const KEY_SETTINGS = 'mushaf_settings_v9';
+    const KEY_SETTINGS = 'mushaf_settings_v10';
     const DEFAULT_SETTINGS = {
       theme: 'dark',
       font: "'KFGQPCV30', 'UthmanicVer18', 'Noto Naskh Arabic', serif",
@@ -481,6 +492,9 @@
     let seqIndex = 0;
     let isPlaying = false;
     let availableVoices = [];
+    let sleepTimerId = null;
+    let sleepTickId = null;
+    let sleepEndTime = 0;
 
     const qariEl = document.getElementById('qariAudio');
     const audioEl = document.getElementById('fallbackAudio');
@@ -722,6 +736,36 @@
       if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }
 
+    function clearSleepTimer() {
+      if (sleepTimerId) { clearTimeout(sleepTimerId); sleepTimerId = null; }
+      if (sleepTickId) { clearInterval(sleepTickId); sleepTickId = null; }
+      sleepEndTime = 0;
+      const badge = document.getElementById('timerBadge');
+      if (badge) badge.textContent = '';
+    }
+
+    function setSleepTimer(minutes) {
+      clearSleepTimer();
+      const mins = Number(minutes) || 0;
+      if (mins <= 0) return;
+      sleepEndTime = Date.now() + mins * 60 * 1000;
+      const badge = document.getElementById('timerBadge');
+      const updateBadge = () => {
+        const rem = Math.max(0, Math.ceil((sleepEndTime - Date.now()) / 1000));
+        const m = Math.floor(rem / 60);
+        const s = rem % 60;
+        if (badge) badge.textContent = `${m}:${String(s).padStart(2, '0')}`;
+      };
+      updateBadge();
+      sleepTickId = setInterval(updateBadge, 1000);
+      sleepTimerId = setTimeout(() => {
+        stopAudio();
+        clearSleepTimer();
+        document.getElementById('optTimer').value = '0';
+        document.getElementById('voiceMode').textContent = 'Timer selesai · Audio dijeda';
+      }, mins * 60 * 1000);
+    }
+
     function stopAudio() {
       isPlaying = false; playbackSeq = []; seqIndex = 0;
       qariEl.pause();
@@ -767,7 +811,6 @@
       };
 
       highlightPlaying(a.num);
-      setLastRead(currentSurah, a.num);
       document.getElementById('voiceMode').textContent = `Qari ayat ${a.num}...`;
 
       const tryNext = () => {
@@ -861,7 +904,6 @@
           const a = currentAyahs[step.idx];
           if (!a) return run();
           highlightPlaying(a.num);
-          setLastRead(currentSurah, a.num);
           speakText(a.tr, run);
         }
       };
@@ -953,7 +995,12 @@
       localStorage.setItem(cacheKey(currentSurah), JSON.stringify(currentAyahs));
       alert(`Surah ${currentSurah} disimpan untuk offline.`);
     };
-    document.getElementById('btnStopAudio').onclick = stopAudio;
+    document.getElementById('optTimer').onchange = (e) => setSleepTimer(e.target.value);
+    document.getElementById('btnStopAudio').onclick = () => {
+      stopAudio();
+      clearSleepTimer();
+      document.getElementById('optTimer').value = '0';
+    };
     document.getElementById('btnJump').onclick = () => {
       const sel = document.getElementById('jumpSurah');
       sel.innerHTML = SURAHS.map(([num, name, count]) => `<option value="${num}">${num}. ${name} (${count} ayat)</option>`).join('');
