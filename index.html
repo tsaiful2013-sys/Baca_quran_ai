@@ -213,6 +213,8 @@
     .ayah-card.last-read, .ayah-card.playing { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
     .ayah-meta { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 12px; color: var(--muted); }
     .ayah-num { background: var(--gold); color: #fff; font-weight: 700; border-radius: 999px; padding: 3px 10px; font-size: 12px; }
+    body[data-theme="light"] .ayah-num,
+    body[data-theme="sepia"] .ayah-num { color: #fff; }
     body:not([data-theme="light"]):not([data-theme="sepia"]) .ayah-num { color: #14120d; }
     .arabic { font-family: var(--arabic-font); font-size: var(--arabic-size); line-height: 2.15; text-align: right; direction: rtl; margin-bottom: 12px; color: var(--arabic-text); }
     .translation { font-size: var(--trans-size); line-height: 1.6; color: var(--text); margin-bottom: 12px; }
@@ -356,11 +358,11 @@
       <div class="setting-row">
         <div class="setting-head"><span>Pilih Qari</span></div>
         <select id="optQari">
-          <option value="ar.alafasy">Mishary Rashid Alafasy</option>
-          <option value="ar.abdurrahmaansudais">Abdul Rahman As-Sudais</option>
-          <option value="ar.shatri">Abu Bakr Ash-Shatri</option>
-          <option value="ar.hudhaify">Ali Al-Hudhaify</option>
-          <option value="ar.minshawi">Mohamed Siddiq El-Minshawi</option>
+          <option value="Alafasy_128kbps">Mishary Rashid Alafasy</option>
+          <option value="Abdurrahmaan_As-Sudais_192kbps">Abdul Rahman As-Sudais</option>
+          <option value="Abu_Bakr_Ash-Shaatree_128kbps">Abu Bakr Ash-Shatri</option>
+          <option value="Hudhaify_128kbps">Ali Al-Hudhaify</option>
+          <option value="Minshawy_Murattal_128kbps">Mohamed Siddiq El-Minshawi</option>
         </select>
       </div>
       <div class="setting-row">
@@ -407,7 +409,7 @@
     </div>
   </div>
 
-  <audio id="qariAudio" preload="none" crossorigin="anonymous"></audio>
+  <audio id="qariAudio" preload="none"></audio>
   <audio id="fallbackAudio" preload="none" crossorigin="anonymous"></audio>
 
   <script>
@@ -438,11 +440,11 @@
     ];
 
     const KEY_LAST = 'mushaf_last_read_v1';
-    const KEY_SETTINGS = 'mushaf_settings_v7';
+    const KEY_SETTINGS = 'mushaf_settings_v8';
     const DEFAULT_SETTINGS = {
       theme: 'dark',
       font: "'KFGQPCV30', 'UthmanicVer18', 'Noto Naskh Arabic', serif",
-      ar: 30, tr: 15, qari: 'ar.alafasy',
+      ar: 30, tr: 15, qari: 'Alafasy_128kbps',
       qariVol: 1.0, transVol: 1.0,
       reverbPreset: 'room', reverbMix: 0.25,
       voiceURI: 'auto', rate: 1.0, pitch: 1.0
@@ -700,29 +702,53 @@
       document.getElementById('voiceMode').textContent = 'Audio: Siap';
     }
 
+    function pad3(n) { return String(n).padStart(3, '0'); }
+
+    function getQariUrls(surah, ayah, globalNum, qariKey) {
+      const sss = pad3(surah);
+      const aaa = pad3(ayah);
+      const mapIslamic = {
+        'Alafasy_128kbps': 'ar.alafasy',
+        'Abdurrahmaan_As-Sudais_192kbps': 'ar.abdurrahmaansudais',
+        'Abu_Bakr_Ash-Shaatree_128kbps': 'ar.shatri',
+        'Hudhaify_128kbps': 'ar.hudhaify',
+        'Minshawy_Murattal_128kbps': 'ar.minshawi'
+      };
+      const urls = [
+        `https://everyayah.com/data/${qariKey}/${sss}${aaa}.mp3`
+      ];
+      const isoCode = mapIslamic[qariKey];
+      if (isoCode && globalNum) {
+        urls.push(`https://cdn.islamic.network/quran/audio/128/${isoCode}/${globalNum}.mp3`);
+      }
+      return urls;
+    }
+
     function playQariOnce(idx, onDone) {
       const a = currentAyahs[idx];
       if (!a) return onDone && onDone();
-      const qari = settings.qari || 'ar.alafasy';
+      const qariKey = settings.qari || 'Alafasy_128kbps';
+      const urls = getQariUrls(currentSurah, a.num, a.globalNum, qariKey);
+      let attempt = 0;
       highlightPlaying(a.num);
       setLastRead(currentSurah, a.num);
       document.getElementById('voiceMode').textContent = `Qari ayat ${a.num}...`;
-      (async () => {
-        try {
-          let url = '';
-          const res = await fetch(`https://api.alquran.cloud/v1/ayah/${currentSurah}:${a.num}/${qari}`);
-          if (res.ok) url = (await res.json())?.data?.audio || '';
-          if (!url && a.globalNum) url = `https://cdn.islamic.network/quran/audio/128/${qari}/${a.globalNum}.mp3`;
-          if (!url) throw new Error('no audio');
-          qariEl.volume = Number(settings.qariVol ?? 1);
-          qariEl.src = url;
-          qariEl.onended = () => onDone && onDone();
-          qariEl.onerror = () => onDone && onDone();
-          await qariEl.play();
-        } catch {
-          if (onDone) onDone();
+      const tryNext = () => {
+        if (!isPlaying && playbackSeq.length === 0) return;
+        if (attempt >= urls.length) {
+          document.getElementById('voiceMode').textContent = `Qari ayat ${a.num} gagal dimuat`;
+          return onDone && onDone();
         }
-      })();
+        const url = urls[attempt++];
+        qariEl.pause();
+        qariEl.volume = Number(settings.qariVol ?? 1);
+        qariEl.onended = () => onDone && onDone();
+        qariEl.onerror = () => tryNext();
+        qariEl.src = url;
+        qariEl.load();
+        qariEl.play().catch(() => tryNext());
+      };
+      tryNext();
     }
 
     function pickVoice() {
