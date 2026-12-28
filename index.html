@@ -619,8 +619,8 @@
       const dx = t.clientX - touchX;
       const dy = t.clientY - touchY;
       if (Math.abs(dx) > 85 && Math.abs(dx) > Math.abs(dy) * 1.6) {
-        if (dx < 0 && currentSurah < 114) openSurah(currentSurah + 1);
-        if (dx > 0 && currentSurah > 1) openSurah(currentSurah - 1);
+        if (dx > 0 && currentSurah < 114) openSurah(currentSurah + 1);
+        if (dx < 0 && currentSurah > 1) openSurah(currentSurah - 1);
       }
     }, { passive: true });
 
