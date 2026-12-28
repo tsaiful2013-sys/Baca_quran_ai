@@ -86,14 +86,23 @@
       background: var(--bg);
       color: var(--text);
       font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+      padding-top: 52px;
       padding-bottom: 122px;
       transition: background 0.2s, color 0.2s;
     }
+    body.in-reader { padding-top: 96px; }
+    @media (max-width: 480px) {
+      body.in-reader { padding-top: 98px; }
+    }
     .hidden { display: none !important; }
     header {
-      position: sticky;
+      position: fixed;
       top: 0;
-      z-index: 30;
+      left: 0;
+      right: 0;
+      width: 100%;
+      max-width: 100vw;
+      z-index: 40;
       background: var(--bg);
       border-bottom: 1px solid var(--border);
     }
@@ -531,7 +540,7 @@
     ];
 
     const KEY_LAST = 'mushaf_last_read_v1';
-    const KEY_SETTINGS = 'mushaf_settings_v15';
+    const KEY_SETTINGS = 'mushaf_settings_v16';
     const DEFAULT_SETTINGS = {
       theme: 'dark',
       font: "'KFGQPCV30', 'UthmanicVer18', 'Noto Naskh Arabic', serif",
@@ -543,6 +552,7 @@
     const cacheKey = (n) => `mushaf_surah_v2_${n}`;
 
     let currentView = 'frontpage';
+      document.body.classList.remove('in-reader');
     let currentSurah = 1;
     let currentAyahs = [];
     let playbackSeq = [];
@@ -723,13 +733,11 @@
     function cleanQuranArabic(text) {
       if (!text) return '';
       return text
-        // Kembalikan koreksi awal: hapus U+06DE (rub' al-hizb) & nomor ayat di akhir
+        // Hapus bulatan nol kecil di atas alif/waw (U+06DF & U+06E0) yang memicu bulatan besar di font KFGQPC
+        .replace(/[\u06DF\u06E0]/g, '')
+        // Hapus tanda rubu' hizb (U+06DE) & nomor ayat Arab di akhir
         .replace(/\u06DE/g, '')
         .replace(/[\u0660-\u0669\u06F0-\u06F9]+$/g, '')
-        // Koreksi khusus tanda bulatan/ornamen setelah waw (و + alif/fatha/harakat + karakter dekorasi/simbol)
-        .replace(/(و[\u064E\u064F\u0650\u0651\u0652\u0653\u0654\u0655\u0656\u0657\u0658\u0670]?ا?[\u06D6-\u06ED\u2600-\u27BF\uFFFD]?)[\u06DE\u25CB\u25CE\u25CF\u2609\u273F\u2740\u2741\u2742\u2743\u2744\u2745\u2746\u2747\u2748]+/g, '$1')
-        // Tangani juga kasus glyph bulatan setelah قالوا / متنا / alif-lam-waw di Uthmani/KFGQPC
-        .replace(/(و[ا]?[\u064B-\u065F\u0670]*)[\u06DD\u06DE\u06E9\u06EC\u06EB\u06EA]+(?=\s|$)/g, '$1')
         .replace(/\s{2,}/g, ' ')
         .trim();
     }
@@ -758,6 +766,7 @@
       if (num < 1 || num > 114) return;
       stopAudio();
       currentView = 'reader';
+      document.body.classList.add('in-reader');
       currentSurah = num;
       document.getElementById('frontpageView').classList.add('hidden');
       document.getElementById('readerView').classList.remove('hidden');
