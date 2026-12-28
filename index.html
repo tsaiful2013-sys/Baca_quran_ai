@@ -188,7 +188,8 @@
       color: var(--arabic-text);
     }
     .translation { font-size: var(--trans-size); line-height: 1.6; color: var(--text); margin-bottom: 12px; }
-    .ayah-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .ayah-actions { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; }
+    .ayah-actions button { flex: 1 1 0; padding: 8px 6px; font-size: 12px; white-space: nowrap; }
     .status-box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; text-align: center; color: var(--muted); margin-bottom: 12px; }
     .dock {
       position: fixed; left: 0; right: 0; bottom: 0;
@@ -232,7 +233,7 @@
     <div class="surah-head" id="surahHead">
       <div class="bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
       <div id="surahTitle" style="font-weight:700;font-size:18px;">Memuat...</div>
-      <div class="hint" id="surahMeta">Geser kanan/kiri untuk pindah surah</div>
+      <div class="hint" id="surahMeta">Geser kanan = surah berikut · Geser kiri = surah sebelum</div>
     </div>
 
     <div id="ayahList"></div>
@@ -295,7 +296,7 @@
         <input type="range" id="optTransSize" min="12" max="24" step="1" />
       </div>
 
-      <div class="section-label">Qari (Bacaan Ayat Arab)</div>
+      <div class="section-label">Qari (Bacaan Per Ayat)</div>
       <div class="setting-row">
         <div class="setting-head"><span>Pilih Qari</span></div>
         <select id="optQari">
@@ -361,7 +362,7 @@
     ];
 
     const KEY_LAST = 'mushaf_last_read_v1';
-    const KEY_SETTINGS = 'mushaf_settings_v5';
+    const KEY_SETTINGS = 'mushaf_settings_v6';
     const DEFAULT_SETTINGS = {
       theme: 'dark',
       font: "'KFGQPCV30', 'UthmanicVer18', 'Noto Naskh Arabic', serif",
@@ -372,7 +373,7 @@
       rate: 1.0,
       pitch: 1.0
     };
-    const cacheKey = (n) => `mushaf_surah_${n}`;
+    const cacheKey = (n) => `mushaf_surah_v2_${n}`;
 
     let currentSurah = 1;
     let currentAyahs = [];
@@ -500,7 +501,7 @@
       renderStrip();
       const info = SURAHS.find(x => x[0] === num) || [num, 'Surah', 0];
       document.getElementById('surahTitle').textContent = `${info[0]}. ${info[1]}`;
-      document.getElementById('surahMeta').textContent = `${info[2]} Ayat · Geser kanan/kiri untuk pindah surah`;
+      document.getElementById('surahMeta').textContent = `${info[2]} Ayat · Geser kanan = berikut · Geser kiri = sebelum`;
       const listEl = document.getElementById('ayahList');
       listEl.innerHTML = `<div class="status-box">Memuat ayat surah ${info[1]}...</div>`;
       try {
@@ -528,9 +529,9 @@
             <div class="arabic">${a.ar}</div>
             <div class="translation">${a.tr}</div>
             <div class="ayah-actions">
-              <button class="gold" onclick="speakAyah(${idx})">Baca Terjemah AI</button>
-              <button onclick="playQariAyah(${idx})">Qari Arab</button>
-              <button onclick="setLastRead(${currentSurah}, ${a.num})">Tandai Terakhir</button>
+              <button class="gold" onclick="speakAyah(${idx})">Baca Terjemah</button>
+              <button onclick="playQariAyah(${idx})">Qari Ayat</button>
+              <button onclick="setLastRead(${currentSurah}, ${a.num})">Tandai</button>
             </div>
           </article>`;
       }).join('');
@@ -544,20 +545,31 @@
       document.getElementById('voiceMode').textContent = 'Audio: Siap';
     }
 
-    function playQariAyah(idx) {
+    async function playQariAyah(idx) {
       const a = currentAyahs[idx];
       if (!a) return;
       stopAudio();
       setLastRead(currentSurah, a.num);
-      if (!a.globalNum) {
-        document.getElementById('voiceMode').textContent = 'Audio per ayat butuh koneksi API';
-        return;
+      const qari = settings.qari || 'ar.alafasy';
+      document.getElementById('voiceMode').textContent = `Memuat Qari ayat ${a.num}...`;
+      try {
+        const res = await fetch(`https://api.alquran.cloud/v1/ayah/${currentSurah}:${a.num}/${qari}`);
+        let audioUrl = '';
+        if (res.ok) {
+          const js = await res.json();
+          audioUrl = js?.data?.audio || '';
+        }
+        if (!audioUrl && a.globalNum) {
+          audioUrl = `https://cdn.islamic.network/quran/audio/128/${qari}/${a.globalNum}.mp3`;
+        }
+        if (!audioUrl) throw new Error('URL audio kosong');
+        qariEl.src = audioUrl;
+        qariEl.onended = () => { document.getElementById('voiceMode').textContent = 'Audio: Siap'; };
+        document.getElementById('voiceMode').textContent = `Qari ayat ${a.num} (${qari})`;
+        await qariEl.play();
+      } catch {
+        document.getElementById('voiceMode').textContent = 'Audio ayat gagal diputar';
       }
-      const url = `https://cdn.islamic.network/quran/audio/128/${settings.qari}/${a.globalNum}.mp3`;
-      document.getElementById('voiceMode').textContent = `Qari ayat ${a.num}: ${settings.qari}`;
-      qariEl.src = url;
-      qariEl.onended = () => { document.getElementById('voiceMode').textContent = 'Audio: Siap'; };
-      qariEl.play().catch(() => { document.getElementById('voiceMode').textContent = 'Audio Qari gagal diputar'; });
     }
 
     function pickVoice() {
@@ -634,7 +646,7 @@
       const t = e.changedTouches[0];
       const dx = t.clientX - touchX;
       const dy = t.clientY - touchY;
-      if (Math.abs(dx) > 85 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+      if (Math.abs(dx) > 75 && Math.abs(dx) > Math.abs(dy) * 1.5) {
         if (dx > 0 && currentSurah < 114) openSurah(currentSurah + 1);
         if (dx < 0 && currentSurah > 1) openSurah(currentSurah - 1);
       }
