@@ -531,7 +531,7 @@
     ];
 
     const KEY_LAST = 'mushaf_last_read_v1';
-    const KEY_SETTINGS = 'mushaf_settings_v13';
+    const KEY_SETTINGS = 'mushaf_settings_v14';
     const DEFAULT_SETTINGS = {
       theme: 'dark',
       font: "'KFGQPCV30', 'UthmanicVer18', 'Noto Naskh Arabic', serif",
@@ -723,10 +723,13 @@
     function cleanQuranArabic(text) {
       if (!text) return '';
       return text
-        // Hapus tanda rubu' hizb / bulatan matahari (U+06DE) + variasi selector / spasi di sekitarnya
-        .replace(/[\u06DE\uFE0E\uFE0F]/g, '')
-        // Hapus nomor ayat Arab di akhir teks bila ikut terbawa
+        // Kembalikan koreksi awal: hapus U+06DE (rub' al-hizb) & nomor ayat di akhir
+        .replace(/\u06DE/g, '')
         .replace(/[\u0660-\u0669\u06F0-\u06F9]+$/g, '')
+        // Koreksi khusus tanda bulatan/ornamen setelah waw (و + alif/fatha/harakat + karakter dekorasi/simbol)
+        .replace(/(و[\u064E\u064F\u0650\u0651\u0652\u0653\u0654\u0655\u0656\u0657\u0658\u0670]?ا?[\u06D6-\u06ED\u2600-\u27BF\uFFFD]?)[\u06DE\u25CB\u25CE\u25CF\u2609\u273F\u2740\u2741\u2742\u2743\u2744\u2745\u2746\u2747\u2748]+/g, '$1')
+        // Tangani juga kasus glyph bulatan setelah قالوا / متنا / alif-lam-waw di Uthmani/KFGQPC
+        .replace(/(و[ا]?[\u064B-\u065F\u0670]*)[\u06DD\u06DE\u06E9\u06EC\u06EB\u06EA]+(?=\s|$)/g, '$1')
         .replace(/\s{2,}/g, ' ')
         .trim();
     }
