@@ -332,6 +332,26 @@
       background: var(--card); border-top-left-radius: 18px; border-top-right-radius: 18px;
       border: 1px solid var(--border); padding: 12px; display: grid; gap: 9px;
     }
+    .modal-panel-sticky-head {
+      position: sticky;
+      top: -12px;
+      z-index: 5;
+      background: var(--card);
+      margin: -12px -12px 4px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .modal-panel-sticky-actions {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
     .section-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--gold); font-weight: 700; margin-top: 2px; }
     select, input[type="number"] { width: 100%; max-width: 100%; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 13px; }
     input[type="range"] { width: 100%; max-width: 100%; accent-color: var(--gold); }
@@ -362,7 +382,7 @@
     <div class="hero-ornament">
       <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
       <div style="font-weight:700;font-size:15px;margin-top:2px;">114 Surah Al-Qur'an</div>
-      <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.11</div>
+      <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.12</div>
     </div>
 
     <div class="resume-card" id="resumeCard">
@@ -429,7 +449,14 @@
   <!-- MODAL PENGATURAN -->
   <div class="modal" id="settingsModal">
     <div class="modal-panel">
-      <div style="font-weight:700;color:var(--gold);">Pengaturan</div>
+      <div class="modal-panel-sticky-head">
+        <div style="font-weight:700;color:var(--gold);">Pengaturan</div>
+        <div class="modal-panel-sticky-actions">
+          <button type="button" id="btnBackSettings">← Kembali</button>
+          <button type="button" id="btnResetSettings">Default</button>
+          <button type="button" class="gold" id="closeSettings">Simpan</button>
+        </div>
+      </div>
 
       <div class="section-label">Tema & Font</div>
       <div class="setting-row">
@@ -509,10 +536,7 @@
       </div>
       <div class="hint">Catatan: Reverb aktif otomatis pada audio terjemahan cadangan (Web Audio). Suara TTS bawaan HP tetap mengikuti volume/kecepatan HP.</div>
 
-      <div style="display:flex;gap:8px;justify-content:flex-end;">
-        <button id="btnResetSettings">Default</button>
-        <button class="gold" id="closeSettings">Simpan</button>
-      </div>
+
     </div>
   </div>
 
@@ -548,7 +572,7 @@
 
     const KEY_LAST = 'mushaf_last_read_v1';
     const KEY_PLAY_POS = 'mushaf_play_pos_v1';
-    const KEY_SETTINGS = 'mushaf_settings_v21';
+    const KEY_SETTINGS = 'mushaf_settings_v22';
     const DEFAULT_SETTINGS = {
       theme: 'dark',
       font: "'KFGQPCV30', 'UthmanicVer18', 'Noto Naskh Arabic', serif",
@@ -1294,14 +1318,53 @@
       }
     }, { passive: true });
 
-    window.addEventListener('popstate', () => {
-      if (currentView === 'reader') showFrontpage(false);
+    let closingModalFromPopstate = false;
+    function openSettingsModal() {
+      populateVoices();
+      applySettings();
+      settingsModal.classList.add('open');
+      try { history.pushState({ view: currentView, surah: currentSurah, modal: 'settings' }, ''); } catch {}
+    }
+    function closeSettingsModal(fromPopstate = false) {
+      settingsModal.classList.remove('open');
+      if (!fromPopstate && history.state && history.state.modal === 'settings') {
+        closingModalFromPopstate = true;
+        history.back();
+      }
+    }
+    window.addEventListener('popstate', (e) => {
+      if (closingModalFromPopstate) {
+        closingModalFromPopstate = false;
+        return;
+      }
+      if (settingsModal.classList.contains('open')) {
+        settingsModal.classList.remove('open');
+        return;
+      }
+      const jumpModal = document.getElementById('jumpModal');
+      if (jumpModal && jumpModal.classList.contains('open')) {
+        jumpModal.classList.remove('open');
+        return;
+      }
+      const st = e.state;
+      if (st && st.view === 'reader' && st.surah) {
+        if (currentView !== 'reader' || currentSurah !== Number(st.surah)) {
+          openSurah(Number(st.surah), null, false);
+        }
+        return;
+      }
+      if (currentView === 'reader') {
+        showFrontpage(false);
+        return;
+      }
+      try { history.pushState({ view: 'frontpage', guard: true }, ''); } catch {}
     });
 
     // Modal & kontrol
     const settingsModal = document.getElementById('settingsModal');
-    document.getElementById('btnSettings').onclick = () => { populateVoices(); applySettings(); settingsModal.classList.add('open'); };
-    document.getElementById('closeSettings').onclick = () => settingsModal.classList.remove('open');
+    document.getElementById('btnSettings').onclick = openSettingsModal;
+    document.getElementById('closeSettings').onclick = () => closeSettingsModal(false);
+    document.getElementById('btnBackSettings').onclick = () => closeSettingsModal(false);
     document.getElementById('btnResetSettings').onclick = () => { settings = { ...DEFAULT_SETTINGS }; populateVoices(); applySettings(); };
     document.getElementById('optTheme').onchange = (e) => { settings.theme = e.target.value; applySettings(); };
     document.getElementById('optArabicFont').onchange = (e) => { settings.font = e.target.value; applySettings(); };
@@ -1362,7 +1425,7 @@
     syncHeaderPadding();
     renderSurahGrid();
     renderResumeCard();
-    history.replaceState({ view: 'frontpage' }, '');
+    try { history.replaceState({ view: 'frontpage', guard: true }, ''); history.pushState({ view: 'frontpage' }, ''); } catch {}
   </script>
 </body>
 </html>
