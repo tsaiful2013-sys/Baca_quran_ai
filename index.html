@@ -445,6 +445,28 @@
     .timer-dd-menu button.active-opt {
       background: var(--gold-soft); color: var(--gold); font-weight: 700;
     }
+    #readerView {
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
+      will-change: transform, opacity;
+    }
+    #readerView.slide-out-left {
+      transform: translate3d(-36px, 0, 0);
+      opacity: 0;
+    }
+    #readerView.slide-out-right {
+      transform: translate3d(36px, 0, 0);
+      opacity: 0;
+    }
+    #readerView.slide-prep-left {
+      transition: none !important;
+      transform: translate3d(36px, 0, 0);
+      opacity: 0;
+    }
+    #readerView.slide-prep-right {
+      transition: none !important;
+      transform: translate3d(-36px, 0, 0);
+      opacity: 0;
+    }
   </style>
 </head>
 <body data-theme="dark">
@@ -469,7 +491,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.21</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.22</div>
       </div>
 
       <div class="resume-card" id="resumeCard" style="margin-bottom:0;">
@@ -488,7 +510,7 @@
   <!-- HALAMAN BACAAN -->
   <main id="readerView" class="hidden">
     <div class="surah-head" id="surahHead">
-      <div class="bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
+      <div class="bismillah">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ ۝</div>
       <div id="surahTitle" style="font-weight:700;font-size:18px;">Memuat...</div>
       <div class="hint" id="surahMeta">Geser kanan = surah berikut · Geser kiri = surah sebelum</div>
     </div>
@@ -990,7 +1012,13 @@
       document.getElementById('surahMeta').textContent = `${info[2]} Ayat · Geser kanan = berikut · Geser kiri = sebelum`;
       const listEl = document.getElementById('ayahList');
       listEl.innerHTML = `<div class="status-box">Memuat ayat surah ${info[1]}...</div>`;
-      if (pushHistory) history.pushState({ view: 'reader', surah: num }, '');
+      if (pushHistory) {
+        if (history.state && history.state.view === 'reader') {
+          history.replaceState({ view: 'reader', surah: num }, '');
+        } else {
+          history.pushState({ view: 'reader', surah: num }, '');
+        }
+      }
       try {
         currentAyahs = await fetchSurah(num);
         renderAyahs();
@@ -1565,9 +1593,9 @@
       const t = e.changedTouches[0];
       const dx = t.clientX - touchX;
       const dy = t.clientY - touchY;
-      if (Math.abs(dx) > 120 && Math.abs(dx) > Math.abs(dy) * 2.2) {
-        if (dx > 0 && currentSurah < 114) openSurah(currentSurah + 1, null, true);
-        if (dx < 0 && currentSurah > 1) openSurah(currentSurah - 1, null, true);
+      if (Math.abs(dx) > 110 && Math.abs(dx) > Math.abs(dy) * 2.0) {
+        if (dx > 0 && currentSurah < 114) navigateSurahSmooth(currentSurah + 1, 'next');
+        if (dx < 0 && currentSurah > 1) navigateSurahSmooth(currentSurah - 1, 'prev');
       }
     }, { passive: true });
 
@@ -1597,13 +1625,6 @@
       const jumpModal = document.getElementById('jumpModal');
       if (jumpModal && jumpModal.classList.contains('open')) {
         jumpModal.classList.remove('open');
-        return;
-      }
-      const st = e.state;
-      if (st && st.view === 'reader' && st.surah) {
-        if (currentView !== 'reader' || currentSurah !== Number(st.surah)) {
-          openSurah(Number(st.surah), null, false);
-        }
         return;
       }
       if (currentView === 'reader') {
@@ -1714,16 +1735,18 @@
       return c;
     }
 
-    function stripLeadingBismillah(surahNum, ayahNum, text) {
-      if (!text || surahNum === 1 || ayahNum !== 1 || surahNum === 9) return text;
+    function formatAyahArabic(surahNum, ayahNum, text) {
       const cleaned = cleanQuranArabic(text);
-      // Match Bismillah at start with optional diacritics/tatweel
-      const pat = /^بِ?سْمِ\s+اللَّ?هِ\s+ٱ?لرَّ?حْمَٰ?نِ\s+ٱ?لرَّ?حِيمِ\s*/u;
-      if (pat.test(cleaned)) return cleaned.replace(pat, '').trim();
-      // Fallback: if starts with بسملة and has at least 4 words, drop first 4 words
+      if (!cleaned || surahNum === 1 || surahNum === 9 || ayahNum !== 1) return cleaned;
+      const pat = /^(بِ?سْمِ\s+اللَّ?هِ\s+ٱ?لرَّ?حْمَٰ?نِ\s+ٱ?لرَّ?حِيمِ)(\s+)/u;
+      if (pat.test(cleaned)) {
+        return cleaned.replace(pat, '$1 ۝ $2');
+      }
       const parts = cleaned.split(/\s+/);
       if (parts.length > 4 && /سم/.test(parts[0]) && /الله/.test(parts[1])) {
-        return parts.slice(4).join(' ').trim();
+        const bism = parts.slice(0, 4).join(' ');
+        const rest = parts.slice(4).join(' ');
+        return `${bism} ۝ ${rest}`;
       }
       return cleaned;
     }
@@ -1733,7 +1756,7 @@
       if (cached) {
         const parsed = JSON.parse(cached);
         if (Array.isArray(parsed) && parsed.length) {
-          return parsed.map(a => ({ ...a, ar: stripLeadingBismillah(num, a.num, a.ar) }));
+          return parsed.map(a => ({ ...a, ar: formatAyahArabic(num, a.num, a.ar) }));
         }
       }
       let ayahs = null;
@@ -1746,7 +1769,7 @@
           ayahs = arList.map((a, i) => ({
             num: a.numberInSurah,
             globalNum: a.number,
-            ar: stripLeadingBismillah(num, a.numberInSurah, a.text),
+            ar: formatAyahArabic(num, a.numberInSurah, a.text),
             tr: trList[i]?.text || ''
           }));
         }
@@ -1758,7 +1781,7 @@
         ayahs = (j1.data?.ayat || []).map(a => ({
           num: a.nomorAyat,
           globalNum: null,
-          ar: stripLeadingBismillah(num, a.nomorAyat, a.teksArab),
+          ar: formatAyahArabic(num, a.nomorAyat, a.teksArab),
           tr: a.teksIndonesia
         }));
       }
