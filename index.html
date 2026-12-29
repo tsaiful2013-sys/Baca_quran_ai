@@ -498,7 +498,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.23</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.24</div>
       </div>
 
       <div class="resume-card" id="resumeCard" style="margin-bottom:0;">
@@ -996,6 +996,24 @@
     }
 
     async function fetchSurah(num) { return fetchAndStoreSurah(num); }
+
+    let isSlidingSurah = false;
+    async function navigateSurahSmooth(nextNum, dir = 'next') {
+      if (isSlidingSurah || nextNum < 1 || nextNum > 114) return;
+      isSlidingSurah = true;
+      const rv = document.getElementById('readerView');
+      rv.classList.add(dir === 'next' ? 'slide-out-right' : 'slide-out-left');
+      await new Promise(r => setTimeout(r, 170));
+      await openSurah(nextNum, null, false);
+      rv.classList.remove('slide-out-right', 'slide-out-left');
+      rv.classList.add(dir === 'next' ? 'slide-prep-left' : 'slide-prep-right');
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          rv.classList.remove('slide-prep-left', 'slide-prep-right');
+          setTimeout(() => { isSlidingSurah = false; }, 260);
+        });
+      });
+    }
 
     async function openSurah(num, targetAyah = null, pushHistory = false) {
       if (num < 1 || num > 114) return;
@@ -1607,6 +1625,11 @@
         readerView.style.transition = 'none';
         readerView.style.transform = `translate3d(${clamped}px, 0, 0)`;
       }
+    }, { passive: true });
+    readerView.addEventListener('touchcancel', () => {
+      touchActive = false;
+      readerView.style.transition = '';
+      readerView.style.transform = '';
     }, { passive: true });
     readerView.addEventListener('touchend', (e) => {
       if (!touchActive) return;
