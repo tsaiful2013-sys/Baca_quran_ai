@@ -446,26 +446,22 @@
       background: var(--gold-soft); color: var(--gold); font-weight: 700;
     }
     #readerView {
-      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease;
-      will-change: transform, opacity;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      will-change: transform;
     }
     #readerView.slide-out-left {
-      transform: translate3d(-36px, 0, 0);
-      opacity: 0;
+      transform: translate3d(-100vw, 0, 0);
     }
     #readerView.slide-out-right {
-      transform: translate3d(36px, 0, 0);
-      opacity: 0;
+      transform: translate3d(100vw, 0, 0);
     }
     #readerView.slide-prep-left {
       transition: none !important;
-      transform: translate3d(36px, 0, 0);
-      opacity: 0;
+      transform: translate3d(-100vw, 0, 0);
     }
     #readerView.slide-prep-right {
       transition: none !important;
-      transform: translate3d(-36px, 0, 0);
-      opacity: 0;
+      transform: translate3d(100vw, 0, 0);
     }
     .bism-waqaf {
       display: inline-block;
@@ -498,7 +494,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.24</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.25</div>
       </div>
 
       <div class="resume-card" id="resumeCard" style="margin-bottom:0;">
@@ -1002,17 +998,20 @@
       if (isSlidingSurah || nextNum < 1 || nextNum > 114) return;
       isSlidingSurah = true;
       const rv = document.getElementById('readerView');
+      rv.style.transition = '';
+      rv.style.transform = '';
+      // Geser penuh keluar layar (tanpa opacity 0 / layar hitam)
       rv.classList.add(dir === 'next' ? 'slide-out-right' : 'slide-out-left');
-      await new Promise(r => setTimeout(r, 170));
-      await openSurah(nextNum, null, false);
+      // Mulai muat data surah sambil animasi keluar berjalan
+      const loadPromise = openSurah(nextNum, null, false);
+      await Promise.all([loadPromise, new Promise(r => setTimeout(r, 210))]);
+      // Posisikan surah baru di sisi berlawanan secara instan
       rv.classList.remove('slide-out-right', 'slide-out-left');
       rv.classList.add(dir === 'next' ? 'slide-prep-left' : 'slide-prep-right');
-      requestAnimationFrame(() => {
-        requestAnimationFrame(() => {
-          rv.classList.remove('slide-prep-left', 'slide-prep-right');
-          setTimeout(() => { isSlidingSurah = false; }, 260);
-        });
-      });
+      // Paksa reflow lalu geser masuk sampai tuntas di posisi 0
+      void rv.offsetWidth;
+      rv.classList.remove('slide-prep-left', 'slide-prep-right');
+      setTimeout(() => { isSlidingSurah = false; }, 230);
     }
 
     async function openSurah(num, targetAyah = null, pushHistory = false) {
@@ -1620,10 +1619,9 @@
       const t = e.changedTouches[0];
       const dx = t.clientX - touchX;
       const dy = t.clientY - touchY;
-      if (Math.abs(dx) > 18 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-        const clamped = Math.max(-70, Math.min(70, dx * 0.45));
+      if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.3) {
         readerView.style.transition = 'none';
-        readerView.style.transform = `translate3d(${clamped}px, 0, 0)`;
+        readerView.style.transform = `translate3d(${dx}px, 0, 0)`;
       }
     }, { passive: true });
     readerView.addEventListener('touchcancel', () => {
