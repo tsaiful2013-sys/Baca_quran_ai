@@ -348,7 +348,7 @@
     }
     .translation { font-size: var(--trans-size); line-height: 1.6; color: var(--text); margin-bottom: 12px; }
     .ayah-actions { display: flex; flex-wrap: nowrap; gap: 6px; align-items: center; }
-    .ayah-actions button { flex: 1 1 0; padding: 8px 6px; font-size: 12px; white-space: nowrap; }
+    .ayah-actions button { flex: 1 1 auto; padding: 8px 8px; font-size: 11.5px; white-space: nowrap; }
     .status-box { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; text-align: center; color: var(--muted); margin-bottom: 12px; }
 
     .dock {
@@ -467,6 +467,13 @@
       transform: translate3d(-36px, 0, 0);
       opacity: 0;
     }
+    .bism-waqaf {
+      display: inline-block;
+      color: var(--gold);
+      margin: 0 6px;
+      font-size: 0.92em;
+      vertical-align: middle;
+    }
   </style>
 </head>
 <body data-theme="dark">
@@ -491,7 +498,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.22</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.23</div>
       </div>
 
       <div class="resume-card" id="resumeCard" style="margin-bottom:0;">
@@ -1187,13 +1194,13 @@
         return `
           <article class="ayah-card ${isLast ? 'last-read' : ''} ${wbwOn ? 'wbw-active' : ''}" data-ayah="${a.num}" onclick="playByMode(${idx})">
             <div class="ayah-meta"><span class="ayah-num">${a.num}</span><span>${isLast ? 'Terakhir dibaca' : ''}</span></div>
-            <div class="arabic">${cleanQuranArabic(a.ar)}</div>
+            <div class="arabic">${formatAyahArabic(currentSurah, a.num, a.ar).replace("۝", '<span class="bism-waqaf" title="Waqaf Bismillah">۝</span>')}</div>
             ${wbwOn ? `<div class="word-by-word" data-wbw-ayah="${a.num}"><div class="word-loading">Memuat arti perkata...</div></div>` : ''}
             <div class="translation">${a.tr}</div>
             <div class="ayah-actions">
               <button class="gold" onclick="event.stopPropagation(); speakAyah(${idx})">Baca Terjemah</button>
               <button onclick="event.stopPropagation(); playQariAyah(${idx})">Qari Ayat</button>
-              <button onclick="event.stopPropagation(); setLastRead(${currentSurah}, ${a.num})">Tandai</button>
+              <button onclick="event.stopPropagation(); setLastRead(${currentSurah}, ${a.num})">Tandai akhir bacaan</button>
             </div>
           </article>`;
       }).join('');
@@ -1582,18 +1589,34 @@
     document.getElementById('btnPlayPause').onclick = togglePlayPause;
     document.getElementById('btnStopOnly').onclick = stopAudio;
 
-    // Swipe di halaman bacaan: kanan = berikut, kiri = sebelum
-    let touchX = 0, touchY = 0;
+    // Swipe lembut di halaman bacaan: kanan = berikut, kiri = sebelum
+    let touchX = 0, touchY = 0, touchActive = false;
     const readerView = document.getElementById('readerView');
     readerView.addEventListener('touchstart', (e) => {
+      if (isSlidingSurah) return;
       const t = e.changedTouches[0];
-      touchX = t.clientX; touchY = t.clientY;
+      touchX = t.clientX; touchY = t.clientY; touchActive = true;
     }, { passive: true });
-    readerView.addEventListener('touchend', (e) => {
+    readerView.addEventListener('touchmove', (e) => {
+      if (!touchActive || isSlidingSurah) return;
       const t = e.changedTouches[0];
       const dx = t.clientX - touchX;
       const dy = t.clientY - touchY;
-      if (Math.abs(dx) > 110 && Math.abs(dx) > Math.abs(dy) * 2.0) {
+      if (Math.abs(dx) > 18 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        const clamped = Math.max(-70, Math.min(70, dx * 0.45));
+        readerView.style.transition = 'none';
+        readerView.style.transform = `translate3d(${clamped}px, 0, 0)`;
+      }
+    }, { passive: true });
+    readerView.addEventListener('touchend', (e) => {
+      if (!touchActive) return;
+      touchActive = false;
+      const t = e.changedTouches[0];
+      const dx = t.clientX - touchX;
+      const dy = t.clientY - touchY;
+      readerView.style.transition = '';
+      readerView.style.transform = '';
+      if (Math.abs(dx) > 75 && Math.abs(dx) > Math.abs(dy) * 1.5) {
         if (dx > 0 && currentSurah < 114) navigateSurahSmooth(currentSurah + 1, 'next');
         if (dx < 0 && currentSurah > 1) navigateSurahSmooth(currentSurah - 1, 'prev');
       }
@@ -1738,15 +1761,18 @@
     function formatAyahArabic(surahNum, ayahNum, text) {
       const cleaned = cleanQuranArabic(text);
       if (!cleaned || surahNum === 1 || surahNum === 9 || ayahNum !== 1) return cleaned;
-      const pat = /^(بِ?سْمِ\s+اللَّ?هِ\s+ٱ?لرَّ?حْمَٰ?نِ\s+ٱ?لرَّ?حِيمِ)(\s+)/u;
-      if (pat.test(cleaned)) {
-        return cleaned.replace(pat, '$1 ۝ $2');
-      }
+      // Hindari duplikasi jika sudah ada tanda waqaf ۝
+      if (cleaned.includes('۝')) return cleaned;
       const parts = cleaned.split(/\s+/);
-      if (parts.length > 4 && /سم/.test(parts[0]) && /الله/.test(parts[1])) {
-        const bism = parts.slice(0, 4).join(' ');
-        const rest = parts.slice(4).join(' ');
-        return `${bism} ۝ ${rest}`;
+      if (parts.length > 4) {
+        const stripHarakat = (s) => s.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '').replace(/[ٱإأآ]/g, 'ا');
+        const w0 = stripHarakat(parts[0]);
+        const w1 = stripHarakat(parts[1]);
+        const w2 = stripHarakat(parts[2]);
+        const w3 = stripHarakat(parts[3]);
+        if (w0.includes('بسم') && w1.includes('الله') && w2.includes('رحم') && w3.includes('رحيم')) {
+          return `${parts.slice(0, 4).join(' ')} ۝ ${parts.slice(4).join(' ')}`;
+        }
       }
       return cleaned;
     }

@@ -1,7 +1,7 @@
-# Baca_quran_ai (Paket Update v2.22)
+# Baca_quran_ai (Paket Update v2.23)
 
 Perubahan:
-- Mempertahankan Bismillah di awal surah (kecuali At-Taubah) dengan tanda waqaf bulatan (۝) pemisah, sementara audio Bismillah tetap diputar.
-- Menambah transisi geser lembut (slide + fade) saat pindah antar surah.
-- Tombol Back dari halaman bacaan langsung kembali ke frontpage tanpa menelusuri riwayat surah sebelumnya.
-- Label versi naik ke Versi v2.22 dan sw.js ke mushaf-ai-v2.22.
+- Perbaikan deteksi Bismillah agar tanda waqaf bulatan (۝) berwarna emas tampil di ayat 1 (selain Al-Fatihah & At-Taubah), tetap terbaca oleh Qari.
+- Perbaikan geser kiri/kanan antar surah: lebih responsif (ambang 75px) dan mengikuti jari saat digeser.
+- Mengubah label tombol 'Tandai' menjadi 'Tandai akhir bacaan'.
+- Label versi naik ke Versi v2.23 dan sw.js ke mushaf-ai-v2.23.
