@@ -494,7 +494,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.25</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.26</div>
       </div>
 
       <div class="resume-card" id="resumeCard" style="margin-bottom:0;">
@@ -1558,7 +1558,24 @@
       updatePlayPauseBtn();
       const run = () => {
         if (sessionId !== playbackSession) return;
-        if (!isPlaying || seqIndex >= playbackSeq.length) { stopAudio(); return; }
+        if (!isPlaying) return;
+        if (seqIndex >= playbackSeq.length) {
+          const isContMode = activeMode === 'qariCont' || activeMode === 'bothCont' || activeMode === 'transCont';
+          if (isContMode && currentSurah < 114) {
+            const nextSurah = currentSurah + 1;
+            const prevMode = activeMode;
+            document.getElementById('voiceMode').textContent = `Melanjutkan ke surah ${nextSurah}...`;
+            openSurah(nextSurah, null, false).then(() => {
+              if (currentView !== 'reader' || currentSurah !== nextSurah) return;
+              if (!currentAyahs || !currentAyahs.length) return;
+              setActiveMode(prevMode);
+              playByMode(0);
+            }).catch(() => stopAudio());
+            return;
+          }
+          stopAudio();
+          return;
+        }
         const step = playbackSeq[seqIndex++];
         currentStepType = step.type;
         if (step.type === 'bismillah') {

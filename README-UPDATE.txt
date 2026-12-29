@@ -1,7 +1,7 @@
-# Baca_quran_ai (Paket Update v2.25)
+# Baca_quran_ai (Paket Update v2.26)
 
 Perubahan:
-- Geser kiri/kanan kini mengikuti jari secara penuh (tanpa batas 70px / berhenti seperempat layar).
-- Menghapus efek opacity: 0 saat transisi sehingga tidak muncul layar hitam di tengah-tengah.
-- Animasi keluar/masuk menggunakan translate3d(±100vw) penuh, cepat (0.22s), dan langsung memuat surah paralel dengan animasi.
-- Label versi naik ke Versi v2.25 dan sw.js ke mushaf-ai-v2.25.
+- Menambahkan auto-lanjut otomatis ke surah berikutnya secara berurutan (1 → 114) pada mode kontinyu (Qari Kontinyu, Qari+Terj. Kontinyu, Terjemah Kontinyu).
+- Mode 1 Ayat (Qari+Terj. 1 Ayat / Qari Ayat / Baca Terjemah satuan) tetap berhenti setelah 1 ayat selesai.
+- Saat masuk surah berikutnya, Bismillah otomatis ikut dibaca oleh Qari (kecuali Surah 9 At-Taubah).
+- Label versi naik ke Versi v2.26 dan sw.js ke mushaf-ai-v2.26.
