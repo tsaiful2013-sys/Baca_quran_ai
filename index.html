@@ -1033,7 +1033,7 @@
       document.getElementById('surahTitle').textContent = `${info[0]}. ${info[1]} · ${info[3]}`;
       const bisEl = document.querySelector('#surahHead .bismillah');
       if (bisEl) bisEl.classList.toggle('hidden', num === 9);
-      document.getElementById('surahMeta').textContent = `${info[2]} Ayat · Geser kanan = berikut · Geser kiri = sebelum`;
+      document.getElementById('surahMeta').textContent = `${info[2]} Ayat`;
       const listEl = document.getElementById('ayahList');
       listEl.innerHTML = `<div class="status-box">Memuat ayat surah ${info[1]}...</div>`;
       if (pushHistory) {
