@@ -1,6 +1,6 @@
-# Baca_quran_ai (Paket Update v2.27)
+# Baca_quran_ai (Paket Update v2.28)
 
 Perubahan:
-- Memperbaiki strategi Service Worker (sw.js) menjadi network-first untuk index.html, manifest.json, dan icon.png (updateViaCache: 'none').
-- Menambahkan cek update otomatis saat buka/kembali ke aplikasi agar tidak perlu hapus data/cache browser.
-- Cache versi lama otomatis dibersihkan saat aktivasi v2.27.
+- Menambah guard sesi & jeda error pada pemutar audio Qari agar tidak auto-scroll cepat sampai akhir surah saat audio gagal/terputus.
+- Menggeser posisi scroll ayat aktif ke sekitar 18% (seperlima) tinggi area baca di bawah header agar ayat dan terjemahannya lebih nyaman terbaca.
+- Update cache Service Worker ke mushaf-ai-v2.28 (network-first).

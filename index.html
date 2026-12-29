@@ -494,7 +494,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.27</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.28</div>
       </div>
 
       <div class="resume-card" id="resumeCard" style="margin-bottom:0;">
@@ -1033,7 +1033,7 @@
       document.getElementById('surahTitle').textContent = `${info[0]}. ${info[1]} · ${info[3]}`;
       const bisEl = document.querySelector('#surahHead .bismillah');
       if (bisEl) bisEl.classList.toggle('hidden', num === 9);
-      document.getElementById('surahMeta').textContent = `${info[2]} Ayat`;
+      document.getElementById('surahMeta').textContent = `${info[2]} Ayat · Geser kanan = berikut · Geser kiri = sebelum`;
       const listEl = document.getElementById('ayahList');
       listEl.innerHTML = `<div class="status-box">Memuat ayat surah ${info[1]}...</div>`;
       if (pushHistory) {
@@ -1232,7 +1232,18 @@
       const card = document.querySelector(`.ayah-card[data-ayah="${ayahNum}"]`);
       if (card && lastScrolledAyah !== ayahNum) {
         lastScrolledAyah = ayahNum;
-        card.scrollIntoView({ behavior: 'auto', block: 'nearest' });
+        const headerEl = document.querySelector('header');
+        const dockEl = document.getElementById('readerDock');
+        const headerH = headerEl ? headerEl.getBoundingClientRect().height : 96;
+        const dockH = (dockEl && !dockEl.classList.contains('hidden')) ? dockEl.getBoundingClientRect().height : 0;
+        const usableH = Math.max(240, window.innerHeight - headerH - dockH);
+        const anchorOffset = headerH + Math.round(usableH * 0.18) + 8;
+        const rect = card.getBoundingClientRect();
+        const targetY = Math.max(0, window.scrollY + rect.top - anchorOffset);
+        const dist = Math.abs(targetY - window.scrollY);
+        if (dist > 18) {
+          window.scrollTo({ top: targetY, behavior: dist < 900 ? 'smooth' : 'auto' });
+        }
       }
     }
 
@@ -1415,42 +1426,50 @@
     function playQariOnce(idx, onDone) {
       const a = currentAyahs[idx];
       if (!a) return onDone && onDone();
+      const sessionAtStart = playbackSession;
       const qariKey = settings.qari || 'Alafasy_128kbps';
       const urls = getQariUrls(currentSurah, a.num, a.globalNum, qariKey);
       let attempt = 0;
       let finished = false;
-      const done = () => {
+      const done = (delayMs = 0) => {
         if (finished) return;
         finished = true;
-        if (onDone) onDone();
+        if (sessionAtStart !== playbackSession || !isPlaying) return;
+        if (delayMs > 0) setTimeout(() => { if (sessionAtStart === playbackSession && isPlaying && onDone) onDone(); }, delayMs);
+        else if (onDone) onDone();
       };
 
       highlightPlaying(a.num);
       document.getElementById('voiceMode').textContent = `Qari ayat ${a.num}...`;
 
       const tryNext = () => {
-        if (!isPlaying || finished) return;
+        if (sessionAtStart !== playbackSession || !isPlaying || finished) return;
         if (attempt >= urls.length) {
-          document.getElementById('voiceMode').textContent = `Qari ayat ${a.num} gagal`;
-          return done();
+          document.getElementById('voiceMode').textContent = `Qari ayat ${a.num} gagal · jeda`;
+          return done(900);
         }
         const url = urls[attempt++];
         qariEl.volume = Number(settings.qariVol ?? 1);
         qariEl.oncanplay = () => {
+          if (sessionAtStart !== playbackSession) return;
           document.getElementById('voiceMode').textContent = `Qari ayat ${a.num} (${qariKey.split('_')[0]})`;
         };
-        const expectedSrc = url;
-        qariEl.onended = () => { if (qariEl.src === expectedSrc) done(); };
-        qariEl.onerror = () => { if (qariEl.src !== expectedSrc) return;
+        qariEl.onended = () => {
+          if (sessionAtStart !== playbackSession || isPaused) return;
+          done(0);
+        };
+        qariEl.onerror = () => {
+          if (sessionAtStart !== playbackSession || !qariEl.getAttribute('src')) return;
           if (attempt < urls.length) tryNext();
-          else done();
+          else done(900);
         };
         qariEl.src = url;
         const p = qariEl.play();
         if (p && typeof p.catch === 'function') {
           p.catch(() => {
+            if (sessionAtStart !== playbackSession || isPaused) return;
             if (attempt < urls.length) tryNext();
-            else done();
+            else done(900);
           });
         }
       };
