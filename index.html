@@ -494,7 +494,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.29</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.30</div>
       </div>
 
       <div class="resume-card" id="resumeCard" style="margin-bottom:0;">
@@ -1615,7 +1615,7 @@
 
     let consecutiveAudioErrors = 0;
     let lastStepAdvanceAt = 0;
-    function startSequence(steps) {
+    function startSequence(steps, allowAutoNextSurah = true) {
       stopAudio();
       if (!steps.length) return;
       const sessionId = ++playbackSession;
@@ -1637,7 +1637,7 @@
         if (!isPlaying) return;
         if (seqIndex >= playbackSeq.length) {
           const isContMode = activeMode === 'qariCont' || activeMode === 'bothCont' || activeMode === 'transCont';
-          if (isContMode && currentSurah < 114) {
+          if (allowAutoNextSurah && isContMode && currentSurah < 114) {
             const nextSurah = currentSurah + 1;
             const prevMode = activeMode;
             document.getElementById('voiceMode').textContent = `Melanjutkan ke surah ${nextSurah}...`;
@@ -1677,8 +1677,8 @@
       return 0;
     }
 
-    function playQariAyah(idx) { startSequence([{ type: 'qari', idx }]); }
-    function speakAyah(idx) { startSequence([{ type: 'trans', idx }]); }
+    function playQariAyah(idx) { startSequence([{ type: 'qari', idx }], false); }
+    function speakAyah(idx) { startSequence([{ type: 'trans', idx }], false); }
 
     document.getElementById('btnQariCont').onclick = () => {
       setActiveMode('qariCont');
