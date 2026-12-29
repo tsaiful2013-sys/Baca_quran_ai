@@ -494,7 +494,7 @@
       <div class="hero-ornament">
         <div class="hero-ar">بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</div>
         <div style="font-weight:700;font-size:15px;margin-top:2px;">ALQUR'AN: BACAAN TERJEMAHAN</div>
-        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.28</div>
+        <div class="hint" style="margin-top:4px;font-size:11px;letter-spacing:0.04em;">Versi v2.29</div>
       </div>
 
       <div class="resume-card" id="resumeCard" style="margin-bottom:0;">
@@ -1225,6 +1225,7 @@
     }
 
     let lastScrolledAyah = null;
+    let scrollTimerId = null;
     function highlightPlaying(ayahNum) {
       activePlayAyah = ayahNum;
       savePlayPos(currentSurah, ayahNum, activeMode);
@@ -1232,18 +1233,23 @@
       const card = document.querySelector(`.ayah-card[data-ayah="${ayahNum}"]`);
       if (card && lastScrolledAyah !== ayahNum) {
         lastScrolledAyah = ayahNum;
-        const headerEl = document.querySelector('header');
-        const dockEl = document.getElementById('readerDock');
-        const headerH = headerEl ? headerEl.getBoundingClientRect().height : 96;
-        const dockH = (dockEl && !dockEl.classList.contains('hidden')) ? dockEl.getBoundingClientRect().height : 0;
-        const usableH = Math.max(240, window.innerHeight - headerH - dockH);
-        const anchorOffset = headerH + Math.round(usableH * 0.18) + 8;
-        const rect = card.getBoundingClientRect();
-        const targetY = Math.max(0, window.scrollY + rect.top - anchorOffset);
-        const dist = Math.abs(targetY - window.scrollY);
-        if (dist > 18) {
-          window.scrollTo({ top: targetY, behavior: dist < 900 ? 'smooth' : 'auto' });
-        }
+        if (scrollTimerId) clearTimeout(scrollTimerId);
+        scrollTimerId = setTimeout(() => {
+          const el = document.querySelector(`.ayah-card[data-ayah="${ayahNum}"]`);
+          if (!el || activePlayAyah !== ayahNum) return;
+          const headerEl = document.querySelector('header');
+          const dockEl = document.getElementById('readerDock');
+          const headerH = headerEl ? headerEl.getBoundingClientRect().height : 96;
+          const dockH = (dockEl && !dockEl.classList.contains('hidden')) ? dockEl.getBoundingClientRect().height : 0;
+          const usableH = Math.max(240, window.innerHeight - headerH - dockH);
+          const anchorOffset = headerH + Math.round(usableH * 0.18) + 8;
+          const rect = el.getBoundingClientRect();
+          const targetY = Math.max(0, window.scrollY + rect.top - anchorOffset);
+          const dist = Math.abs(targetY - window.scrollY);
+          if (dist > 20) {
+            window.scrollTo({ top: targetY, behavior: 'auto' });
+          }
+        }, 120);
       }
     }
 
@@ -1431,10 +1437,17 @@
       const urls = getQariUrls(currentSurah, a.num, a.globalNum, qariKey);
       let attempt = 0;
       let finished = false;
-      const done = (delayMs = 0) => {
+      const done = (delayMs = 0, isErr = false) => {
         if (finished) return;
         finished = true;
         if (sessionAtStart !== playbackSession || !isPlaying) return;
+        if (isErr) consecutiveAudioErrors++;
+        else consecutiveAudioErrors = 0;
+        if (consecutiveAudioErrors >= 4) {
+          stopAudio();
+          document.getElementById('voiceMode').textContent = 'Jeda otomatis: audio Qari bermasalah · Tekan Play';
+          return;
+        }
         if (delayMs > 0) setTimeout(() => { if (sessionAtStart === playbackSession && isPlaying && onDone) onDone(); }, delayMs);
         else if (onDone) onDone();
       };
@@ -1446,7 +1459,7 @@
         if (sessionAtStart !== playbackSession || !isPlaying || finished) return;
         if (attempt >= urls.length) {
           document.getElementById('voiceMode').textContent = `Qari ayat ${a.num} gagal · jeda`;
-          return done(900);
+          return done(1200, true);
         }
         const url = urls[attempt++];
         qariEl.volume = Number(settings.qariVol ?? 1);
@@ -1490,6 +1503,23 @@
       if (!cleanText) return onDone && onDone();
       const vol = Number(settings.transVol ?? 1);
       if (vol <= 0) return onDone && onDone();
+      const sessionAtStart = playbackSession;
+      let settled = false;
+      let fallbackTimer = null;
+      const finish = (isErr = false) => {
+        if (settled) return;
+        settled = true;
+        if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null; }
+        if (sessionAtStart !== playbackSession || !isPlaying) return;
+        if (isErr) consecutiveAudioErrors++;
+        else consecutiveAudioErrors = 0;
+        if (consecutiveAudioErrors >= 4) {
+          stopAudio();
+          document.getElementById('voiceMode').textContent = 'Jeda otomatis: gangguan suara/jaringan · Tekan Play';
+          return;
+        }
+        if (onDone) onDone();
+      };
       if (hasSpeech) {
         try {
           window.speechSynthesis.cancel();
@@ -1501,27 +1531,49 @@
           u.pitch = Number(settings.pitch) || 1.0;
           u.volume = vol;
           let started = false;
-          u.onstart = () => { started = true; document.getElementById('voiceMode').textContent = `TTS: ${voice ? voice.name.slice(0, 14) : 'AI HP'}`; };
-          u.onend = () => onDone && onDone();
-          u.onerror = () => playFallbackTts(cleanText, onDone);
+          u.onstart = () => {
+            started = true;
+            if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null; }
+            if (sessionAtStart === playbackSession) {
+              document.getElementById('voiceMode').textContent = `TTS: ${voice ? voice.name.slice(0, 14) : 'AI HP'}`;
+            }
+          };
+          u.onend = () => finish(false);
+          u.onerror = () => {
+            if (fallbackTimer) { clearTimeout(fallbackTimer); fallbackTimer = null; }
+            playFallbackTts(cleanText, (err) => finish(Boolean(err)));
+          };
           window.speechSynthesis.speak(u);
-          setTimeout(() => { if (!started && !audioEl.src) playFallbackTts(cleanText, onDone); }, 1200);
+          fallbackTimer = setTimeout(() => {
+            if (!started && !settled && sessionAtStart === playbackSession && isPlaying && !isPaused) {
+              playFallbackTts(cleanText, (err) => finish(Boolean(err)));
+            }
+          }, 1800);
           return;
         } catch {}
       }
-      playFallbackTts(cleanText, onDone);
+      playFallbackTts(cleanText, (err) => finish(Boolean(err)));
     }
 
     function playFallbackTts(text, onDone) {
+      const sessionAtStart = playbackSession;
+      let doneOnce = false;
+      const done = (isErr = false) => {
+        if (doneOnce) return;
+        doneOnce = true;
+        if (sessionAtStart !== playbackSession || !isPlaying) return;
+        if (onDone) onDone(isErr);
+      };
       ensureTransAudioGraph();
       if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
       applyReverbGain();
       document.getElementById('voiceMode').textContent = `Terjemah Reverb (${settings.reverbPreset})`;
-      audioEl.src = `https://translate.google.com/translate_tts?ie=UTF-8&tl=id&client=tw-ob&q=${encodeURIComponent(text.slice(0, 195))}`;
+      const expectedSrc = `https://translate.google.com/translate_tts?ie=UTF-8&tl=id&client=tw-ob&q=${encodeURIComponent(text.slice(0, 195))}`;
+      audioEl.src = expectedSrc;
       audioEl.playbackRate = Number(settings.rate) || 1.0;
-      audioEl.onended = () => onDone && onDone();
-      audioEl.onerror = () => { if (onDone) onDone(); };
-      audioEl.play().catch(() => { if (onDone) onDone(); });
+      audioEl.onended = () => { if (audioEl.src === expectedSrc && !isPaused) done(false); };
+      audioEl.onerror = () => { if (audioEl.src === expectedSrc) setTimeout(() => done(true), 600); };
+      audioEl.play().catch(() => { if (!isPaused) setTimeout(() => done(true), 600); });
     }
 
     function playBismillahOnce(onDone) {
@@ -1561,11 +1613,16 @@
       tryNext();
     }
 
+    let consecutiveAudioErrors = 0;
+    let lastStepAdvanceAt = 0;
     function startSequence(steps) {
       stopAudio();
       if (!steps.length) return;
       const sessionId = ++playbackSession;
+      consecutiveAudioErrors = 0;
+      lastStepAdvanceAt = Date.now();
       lastScrolledAyah = null;
+      if (scrollTimerId) { clearTimeout(scrollTimerId); scrollTimerId = null; }
       isPlaying = true;
       isPaused = false;
       const defaultTimerMins = Number(settings.sleepTimerMinutes || 0);

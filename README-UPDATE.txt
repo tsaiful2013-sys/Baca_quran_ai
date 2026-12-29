@@ -1,6 +1,6 @@
-# Baca_quran_ai (Paket Update v2.28)
+# Baca_quran_ai (Paket Update v2.29)
 
 Perubahan:
-- Menambah guard sesi & jeda error pada pemutar audio Qari agar tidak auto-scroll cepat sampai akhir surah saat audio gagal/terputus.
-- Menggeser posisi scroll ayat aktif ke sekitar 18% (seperlima) tinggi area baca di bawah header agar ayat dan terjemahannya lebih nyaman terbaca.
-- Update cache Service Worker ke mushaf-ai-v2.28 (network-first).
+- Menambah circuit-breaker (jeda otomatis setelah 4 error audio/TTS beruntun) agar tidak meluncur sampai akhir surah.
+- Debounce scroll ayat aktif (120ms) dan guard callback TTS/fallback agar tidak bentrok.
+- Update cache Service Worker ke mushaf-ai-v2.29 (network-first).
